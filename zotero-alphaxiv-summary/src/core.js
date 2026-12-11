@@ -85,6 +85,12 @@
     // Inline code spans first
     work = work.replace(/`([^`]+)`/g, (_, code) => stash(`<code>${escapeHtml(code)}</code>`));
 
+    // Markdown images ![alt](https://...) -> clean figure link without stray '!'
+    work = work.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (_, alt, href) => {
+      const label = alt && alt.trim() ? alt.trim() : "Figure";
+      return stash(`<em>[配图]</em> <a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`);
+    });
+
     // Markdown links [label](https://...)
     work = work.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, href) => {
       return stash(`<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`);

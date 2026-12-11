@@ -177,12 +177,26 @@ function testLoadSubScriptScopeExport() {
   assert.ok(scope.ArxivUpdaterPlugin, "ArxivUpdaterPlugin must attach to loadSubScript scope");
 }
 
+function testFluentLabelAttributes() {
+  const pluginSrc = fs.readFileSync(path.join(__dirname, "../src/plugin.js"), "utf8");
+  const ids = Array.from(pluginSrc.matchAll(/l10nID:\s*"([^"]+)"/g), (m) => m[1]);
+  assert.ok(ids.length >= 4);
+  for (const loc of ["zh-CN", "en-US"]) {
+    const ftl = fs.readFileSync(path.join(__dirname, `../locale/${loc}/arxiv-updater.ftl`), "utf8");
+    for (const id of ids) {
+      const re = new RegExp(`${id}\\s*=\\s*\\n\\s*\\.label\\s*=\\s*\\S+`);
+      assert.ok(re.test(ftl), `Missing .label attribute for ${id} in ${loc}`);
+    }
+  }
+}
+
 (async function main() {
   testExtractArxivInfo();
   testParseArxivAtomXmlSample();
   testDetectAndDecide();
   testMergeExtraAndAttachmentMeta();
   testLoadSubScriptScopeExport();
+  testFluentLabelAttributes();
   await testLiveArxivQuery();
   console.log("ALL TESTS PASSED (unit + live arXiv Atom API)");
 })().catch((err) => {

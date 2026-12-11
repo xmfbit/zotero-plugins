@@ -75,6 +75,65 @@
       await this._registerPrefPane();
       this._registerNotifier();
       Zotero.debug(`[alphaXiv Summary] v${this.version} started`);
+      await this._maybeRunSelftest();
+    }
+
+    async _maybeRunSelftest() {
+      const outPath = typeof Services !== "undefined" && Services.env.get("ZOTERO_ALPHAXIV_SELFTEST");
+      if (!outPath) return;
+      const report = { ok: false, version: this.version, menus: {}, prefPaneRegistered: false, itemFetch: null };
+      try {
+        const win = Zotero.getMainWindows()[0];
+        const itemKey = Services.env.get("ZOTERO_SELFTEST_ITEM") || "";
+        const testItem = itemKey ? Zotero.Items.getByLibraryAndKey(Zotero.Libraries.userLibraryID, itemKey) : null;
+
+        if (win) {
+          const doc = win.document;
+          const itemPopup = doc.getElementById("zotero-itemmenu");
+          if (itemPopup && testItem) {
+            Zotero.MenuManager.updateMenuPopup(itemPopup, "main/library/item", {
+              getContext: () => ({ items: [testItem], collectionTreeRows: [] }),
+            });
+          }
+          const collPopup = doc.getElementById("zotero-collectionmenu");
+          if (collPopup) {
+            Zotero.MenuManager.updateMenuPopup(collPopup, "main/library/collection", {
+              getContext: () => ({ collectionTreeRows: [{ isCollection: () => false, isLibrary: () => true, isSearch: () => false }] }),
+            });
+          }
+          const toolsPopup = doc.getElementById("menu_ToolsPopup");
+          if (toolsPopup) {
+            Zotero.MenuManager.updateMenuPopup(toolsPopup, "main/menubar/tools", {
+              getContext: () => ({}),
+              tabType: "library",
+            });
+          }
+          const targets = [itemPopup, collPopup, toolsPopup].filter(Boolean);
+          const customEls = targets.flatMap((p) => Array.from(p.querySelectorAll(".zotero-custom-menu-item")));
+          if (customEls.length && win.document.l10n?.translateElements) {
+            await win.document.l10n.translateElements(customEls);
+          }
+          for (const [name, popup] of [["item", itemPopup], ["collection", collPopup], ["tools", toolsPopup]]) {
+            if (!popup) continue;
+            report.menus[name] = Array.from(popup.querySelectorAll(".zotero-custom-menu-item"))
+              .filter((el) => (el.dataset.l10nId || "").startsWith("alphaxiv-"))
+              .map((el) => ({
+                l10nId: el.dataset.l10nId || "",
+                label: el.getAttribute("label") || el.label || "",
+                hidden: Boolean(el.hidden),
+              }));
+          }
+        }
+        report.prefPaneRegistered = Zotero.PreferencePanes.pluginPanes.some((p) => p.id === "alphaxiv-summary-prefpane");
+        if (testItem) {
+          report.itemFetch = await this.fetchForItems([testItem], { source: "auto", forceRefresh: false });
+        }
+        report.ok = true;
+      }
+      catch (e) {
+        report.error = e ? (e.stack || e.message || String(e)) : "unknown error";
+      }
+      await IOUtils.writeUTF8(outPath, JSON.stringify(report, null, 2));
     }
 
     onMainWindowLoad(win) {

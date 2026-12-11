@@ -3,7 +3,7 @@
     "arxiv-updater@local": {
       "updates": [
         {
-          "version": "1.0.1",
+          "version": "1.0.2",
           "update_link": "https://raw.githubusercontent.com/xmfbit/zotero-plugins/main/zotero-arxiv-updater/dist/zotero-arxiv-updater.xpi",
           "applications": {
             "zotero": {

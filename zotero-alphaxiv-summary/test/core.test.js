@@ -44,7 +44,7 @@ function testMarkdownToZoteroHtml() {
   const md = [
     "# Main Title",
     "",
-    "Paragraph with **bold**, *italic*, `inlineCode`, and [alphaXiv](https://www.alphaxiv.org/abs/2207.00032) plus [bad](javascript:alert(1)).",
+    "Paragraph with **bold**, *italic*, `inlineCode`, ![Fig 1](https://paper-assets.alphaxiv.org/img.png), and [alphaXiv](https://www.alphaxiv.org/abs/2207.00032) plus [bad](javascript:alert(1)).",
     "",
     "> Quote line 1",
     "> Quote line 2",
@@ -69,6 +69,8 @@ function testMarkdownToZoteroHtml() {
   assert.ok(html.includes("<strong>bold</strong>"));
   assert.ok(html.includes("<em>italic</em>"));
   assert.ok(html.includes("<code>inlineCode</code>"));
+  assert.ok(html.includes('<em>[配图]</em> <a href="https://paper-assets.alphaxiv.org/img.png">Fig 1</a>'));
+  assert.ok(!html.includes('!<a'));
   assert.ok(html.includes('<a href="https://www.alphaxiv.org/abs/2207.00032">alphaXiv</a>'));
   assert.ok(!html.includes('<a href="javascript:'));
   assert.ok(html.includes("<blockquote><p>Quote line 1 Quote line 2</p></blockquote>"));
@@ -168,11 +170,25 @@ function testLoadSubScriptScopeExport() {
   assert.ok(scope.AlphaXivSummaryPlugin, "AlphaXivSummaryPlugin must attach to loadSubScript scope");
 }
 
+function testFluentLabelAttributes() {
+  const pluginSrc = fs.readFileSync(path.join(__dirname, "../src/plugin.js"), "utf8");
+  const ids = Array.from(pluginSrc.matchAll(/l10nID:\s*"([^"]+)"/g), (m) => m[1]);
+  assert.ok(ids.length >= 4);
+  for (const loc of ["zh-CN", "en-US"]) {
+    const ftl = fs.readFileSync(path.join(__dirname, `../locale/${loc}/alphaxiv-summary.ftl`), "utf8");
+    for (const id of ids) {
+      const re = new RegExp(`${id}\\s*=\\s*\\n\\s*\\.label\\s*=\\s*\\S+`);
+      assert.ok(re.test(ftl), `Missing .label attribute for ${id} in ${loc}`);
+    }
+  }
+}
+
 (async function main() {
   testExtractArxivBaseId();
   testMarkdownToZoteroHtml();
   testNoteDetectionAndRendering();
   testLoadSubScriptScopeExport();
+  testFluentLabelAttributes();
   await testLiveAlphaXivApi();
   console.log("ALL TESTS PASSED (unit + live alphaXiv v3 API)");
 })().catch((err) => {

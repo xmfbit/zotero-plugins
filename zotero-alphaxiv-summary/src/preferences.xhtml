@@ -6,9 +6,9 @@
 
   <groupbox>
     <label><html:h3 data-l10n-id="alphaxiv-pref-section-auto" style="margin: 4px 0;">自动获取与语言</html:h3></label>
-    <checkbox id="alphaxiv-auto-fetch" data-l10n-id="alphaxiv-pref-auto-fetch" label="新增 arXiv 论文时自动从 alphaXiv 获取 AI 总结" />
+    <checkbox id="alphaxiv-auto-fetch" data-l10n-id="alphaxiv-pref-auto-fetch" />
     <hbox align="center" style="margin-top: 6px; margin-left: 22px; gap: 8px;">
-      <label control="alphaxiv-language" data-l10n-id="alphaxiv-pref-language" value="总结语言偏好：" />
+      <label control="alphaxiv-language" data-l10n-id="alphaxiv-pref-language" />
       <html:select id="alphaxiv-language">
         <html:option value="zh" data-l10n-id="alphaxiv-pref-lang-zh">优先中文（无中文回退英文）</html:option>
         <html:option value="en" data-l10n-id="alphaxiv-pref-lang-en">仅英文</html:option>
@@ -18,16 +18,16 @@
 
   <groupbox style="margin-top: 10px;">
     <label><html:h3 data-l10n-id="alphaxiv-pref-section-content" style="margin: 4px 0;">总结内容与字段填充</html:h3></label>
-    <checkbox id="alphaxiv-include-overview" data-l10n-id="alphaxiv-pref-include-overview" label="包含完整深度导读（Overview）" />
-    <checkbox id="alphaxiv-include-citations" data-l10n-id="alphaxiv-pref-include-citations" label="包含相关核心引用（Citations）" />
-    <checkbox id="alphaxiv-fill-abstract" data-l10n-id="alphaxiv-pref-fill-abstract" label="条目摘要（Abstract）为空时自动填充摘要" />
-    <checkbox id="alphaxiv-tag-note" data-l10n-id="alphaxiv-pref-tag-note" label="为生成的总结笔记添加 alphaXiv 标签" />
+    <checkbox id="alphaxiv-include-overview" data-l10n-id="alphaxiv-pref-include-overview" />
+    <checkbox id="alphaxiv-include-citations" data-l10n-id="alphaxiv-pref-include-citations" />
+    <checkbox id="alphaxiv-fill-abstract" data-l10n-id="alphaxiv-pref-fill-abstract" />
+    <checkbox id="alphaxiv-tag-note" data-l10n-id="alphaxiv-pref-tag-note" />
   </groupbox>
 
   <groupbox style="margin-top: 10px;">
     <label><html:h3 data-l10n-id="alphaxiv-pref-section-actions" style="margin: 4px 0;">手动批量操作</html:h3></label>
     <hbox align="center" style="margin-top: 4px;">
-      <button id="alphaxiv-fetch-all-now" data-l10n-id="alphaxiv-pref-fetch-all-now" label="立即批量获取全库缺失的 alphaXiv 总结" />
+      <button id="alphaxiv-fetch-all-now" data-l10n-id="alphaxiv-pref-fetch-all-now" />
     </hbox>
   </groupbox>
 </vbox>

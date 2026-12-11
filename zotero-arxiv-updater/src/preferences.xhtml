@@ -6,25 +6,25 @@
 
   <groupbox>
     <label><html:h3 data-l10n-id="arxiv-updater-pref-section-check" style="margin: 4px 0;">自动检查策略</html:h3></label>
-    <checkbox id="arxiv-updater-auto-check" data-l10n-id="arxiv-updater-pref-auto-check" label="启动及后台定时自动检查 arXiv 更新" />
+    <checkbox id="arxiv-updater-auto-check" data-l10n-id="arxiv-updater-pref-auto-check" />
     <hbox align="center" style="margin-top: 6px; margin-left: 22px;">
-      <label control="arxiv-updater-interval" data-l10n-id="arxiv-updater-pref-interval" value="检查间隔（小时）：" />
+      <label control="arxiv-updater-interval" data-l10n-id="arxiv-updater-pref-interval" />
       <html:input id="arxiv-updater-interval" type="number" min="1" max="720" style="width: 72px;" />
     </hbox>
   </groupbox>
 
   <groupbox style="margin-top: 10px;">
     <label><html:h3 data-l10n-id="arxiv-updater-pref-section-behavior" style="margin: 4px 0;">更新与版本保留行为</html:h3></label>
-    <checkbox id="arxiv-updater-keep-old" data-l10n-id="arxiv-updater-pref-keep-old" label="保留旧版本 PDF（推荐，避免丢失旧版批注）" />
-    <checkbox id="arxiv-updater-sync-date" data-l10n-id="arxiv-updater-pref-sync-date" label="自动将条目日期同步为最新版本日期" />
-    <checkbox id="arxiv-updater-update-meta" data-l10n-id="arxiv-updater-pref-update-meta" label="有新版本时同时更新标题和摘要" />
-    <checkbox id="arxiv-updater-add-tag" data-l10n-id="arxiv-updater-pref-add-tag" label="更新后添加 arXiv-updated 标签" />
+    <checkbox id="arxiv-updater-keep-old" data-l10n-id="arxiv-updater-pref-keep-old" />
+    <checkbox id="arxiv-updater-sync-date" data-l10n-id="arxiv-updater-pref-sync-date" />
+    <checkbox id="arxiv-updater-update-meta" data-l10n-id="arxiv-updater-pref-update-meta" />
+    <checkbox id="arxiv-updater-add-tag" data-l10n-id="arxiv-updater-pref-add-tag" />
   </groupbox>
 
   <groupbox style="margin-top: 10px;">
     <label><html:h3 data-l10n-id="arxiv-updater-pref-section-actions" style="margin: 4px 0;">手动操作</html:h3></label>
     <hbox align="center" style="gap: 12px; margin-top: 4px;">
-      <button id="arxiv-updater-check-now" data-l10n-id="arxiv-updater-pref-check-now" label="立即检查整个文库" />
+      <button id="arxiv-updater-check-now" data-l10n-id="arxiv-updater-pref-check-now" />
       <label id="arxiv-updater-last-check" value="" />
     </hbox>
   </groupbox>
