@@ -78,6 +78,31 @@ function testMarkdownToZoteroHtml() {
   assert.ok(html.includes("<ol><li>Step one</li><li>Step two</li></ol>"));
   assert.ok(html.includes("<table><thead><tr><th>Col A</th><th>Col B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>"));
   assert.ok(html.includes("<pre><code>print(&#39;&lt;hello&gt;&#39;)</code></pre>"));
+
+  const htmlImgMd = [
+    'Before <img src="https://paper-assets.alphaxiv.org/figures/2505.13389v5/img-3.jpeg" alt="Attention Visualization" style="width: 100%;"> after',
+    "",
+    "![Second Fig](https://paper-assets.alphaxiv.org/figures/2505.13389v5/img-4.jpeg)",
+  ].join("\n");
+
+  const urls = core.extractImageUrls({ rawMarkdown: htmlImgMd });
+  assert.deepStrictEqual(urls, [
+    "https://paper-assets.alphaxiv.org/figures/2505.13389v5/img-4.jpeg",
+    "https://paper-assets.alphaxiv.org/figures/2505.13389v5/img-3.jpeg",
+  ]);
+
+  const imgMap = new Map([
+    ["https://paper-assets.alphaxiv.org/figures/2505.13389v5/img-3.jpeg", { attachmentKey: "KEY33333" }],
+    ["https://paper-assets.alphaxiv.org/figures/2505.13389v5/img-4.jpeg", { attachmentKey: "KEY44444" }],
+  ]);
+  const embeddedHtml = core.markdownToZoteroHtml(htmlImgMd, imgMap);
+  assert.ok(embeddedHtml.includes('<img data-attachment-key="KEY33333" alt="Attention Visualization" />'));
+  assert.ok(embeddedHtml.includes('<img data-attachment-key="KEY44444" alt="Second Fig" />'));
+  assert.ok(!embeddedHtml.includes("&lt;img"));
+
+  const fallbackHtml = core.markdownToZoteroHtml(htmlImgMd);
+  assert.ok(!fallbackHtml.includes("&lt;img"));
+  assert.ok(fallbackHtml.includes('<em>[配图]</em> <a href="https://paper-assets.alphaxiv.org/figures/2505.13389v5/img-3.jpeg">Attention Visualization</a>'));
 }
 
 function testNoteDetectionAndRendering() {
@@ -151,6 +176,15 @@ async function testLiveAlphaXivApi() {
   // 4. 9999.99999 -> 404 handled cleanly
   const p4 = await fetchJson("https://api.alphaxiv.org/papers/v3/9999.99999");
   assert.strictEqual(p4.status, 404);
+
+  // 5. 2505.13389 (VSA) -> contains HTML <img> tags in overview/zh
+  const p5 = await fetchJson("https://api.alphaxiv.org/papers/v3/2505.13389");
+  assert.strictEqual(p5.status, 200);
+  const p5zh = await fetchJson(`https://api.alphaxiv.org/papers/v3/${p5.json.versionId}/overview/zh`);
+  assert.strictEqual(p5zh.status, 200);
+  const p5Urls = core.extractImageUrls({ overviewData: p5zh.json });
+  assert.ok(p5Urls.length >= 5, `Expected >=5 figure URLs in VSA overview, got ${p5Urls.length}`);
+  assert.ok(p5Urls.some((u) => u.includes("img-3.jpeg")));
 }
 
 function testLoadSubScriptScopeExport() {

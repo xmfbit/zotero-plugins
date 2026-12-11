@@ -19,6 +19,7 @@ async function startup({ id, version, rootURI, resourceURI }) {
       IOUtils,
       PathUtils,
       Components,
+      Blob: typeof Blob !== "undefined" ? Blob : undefined,
       Cc: Components.classes,
       Ci: Components.interfaces,
       setTimeout,

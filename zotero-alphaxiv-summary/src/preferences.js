@@ -27,6 +27,7 @@
     const boolBindings = [
       ["alphaxiv-auto-fetch", "autoFetchOnAdd", true],
       ["alphaxiv-include-overview", "includeFullOverview", true],
+      ["alphaxiv-embed-images", "embedImages", true],
       ["alphaxiv-include-citations", "includeCitations", true],
       ["alphaxiv-fill-abstract", "fillEmptyAbstract", true],
       ["alphaxiv-tag-note", "tagNote", true],

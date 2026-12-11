@@ -71,7 +71,62 @@
       .replace(/'/g, "&#39;");
   }
 
-  function renderInlineMarkdown(text) {
+  function parseHtmlImgTag(tagStr) {
+    if (!tagStr) return null;
+    const srcMatch = tagStr.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i);
+    const rawSrc = srcMatch ? (srcMatch[1] ?? srcMatch[2] ?? srcMatch[3] ?? "").trim() : "";
+    if (!/^https?:\/\/[^\s"'<>]+$/i.test(rawSrc)) {
+      return null;
+    }
+    const altMatch = tagStr.match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i);
+    const alt = altMatch ? (altMatch[1] ?? altMatch[2] ?? altMatch[3] ?? "").trim() : "";
+    return { src: rawSrc, alt };
+  }
+
+  function extractImageUrls({ overviewData, rawMarkdown }) {
+    const text = (overviewData && overviewData.overview) || rawMarkdown || "";
+    if (!text) return [];
+    const seen = new Set();
+    const urls = [];
+    const addUrl = (u) => {
+      if (u && /^https?:\/\/[^\s"'<>]+$/i.test(u) && !seen.has(u)) {
+        seen.add(u);
+        urls.push(u);
+      }
+    };
+
+    const mdRe = /!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/g;
+    let m;
+    while ((m = mdRe.exec(text)) !== null) {
+      addUrl(m[1]);
+    }
+
+    const htmlRe = /<img\b[^>]*>/gi;
+    while ((m = htmlRe.exec(text)) !== null) {
+      const parsed = parseHtmlImgTag(m[0]);
+      if (parsed) addUrl(parsed.src);
+    }
+
+    return urls;
+  }
+
+  function lookupImageEntry(imageMap, url) {
+    if (!imageMap || !url) return null;
+    if (typeof imageMap.get === "function") return imageMap.get(url) || null;
+    return imageMap[url] || null;
+  }
+
+  function renderImageHtml(url, alt, imageMap) {
+    const entry = lookupImageEntry(imageMap, url);
+    if (entry && entry.attachmentKey) {
+      const altAttr = alt ? ` alt="${escapeHtml(alt)}"` : "";
+      return `<img data-attachment-key="${escapeHtml(entry.attachmentKey)}"${altAttr} />`;
+    }
+    const label = alt && alt.trim() ? alt.trim() : "查看原图";
+    return `<em>[配图]</em> <a href="${escapeHtml(url)}">${escapeHtml(label)}</a>`;
+  }
+
+  function renderInlineMarkdown(text, imageMap) {
     if (!text) return "";
     const placeholders = [];
     const stash = (html) => {
@@ -85,10 +140,16 @@
     // Inline code spans first
     work = work.replace(/`([^`]+)`/g, (_, code) => stash(`<code>${escapeHtml(code)}</code>`));
 
-    // Markdown images ![alt](https://...) -> clean figure link without stray '!'
+    // Raw HTML <img ...> tags
+    work = work.replace(/<img\b[^>]*>/gi, (tag) => {
+      const parsed = parseHtmlImgTag(tag);
+      if (!parsed) return "";
+      return stash(renderImageHtml(parsed.src, parsed.alt, imageMap));
+    });
+
+    // Markdown images ![alt](https://...)
     work = work.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (_, alt, href) => {
-      const label = alt && alt.trim() ? alt.trim() : "Figure";
-      return stash(`<em>[配图]</em> <a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`);
+      return stash(renderImageHtml(href, alt, imageMap));
     });
 
     // Markdown links [label](https://...)
@@ -119,7 +180,7 @@
     return trimmed.split("|").map((c) => c.trim());
   }
 
-  function markdownToZoteroHtml(md) {
+  function markdownToZoteroHtml(md, imageMap) {
     if (!md) return "";
     const lines = String(md).replace(/\r\n?/g, "\n").split("\n");
     const out = [];
@@ -158,7 +219,7 @@
       const hMatch = line.match(/^\s*(#{1,5})\s+(.+?)\s*#*$/);
       if (hMatch) {
         const level = Math.min(6, hMatch[1].length + 1);
-        out.push(`<h${level}>${renderInlineMarkdown(hMatch[2])}</h${level}>`);
+        out.push(`<h${level}>${renderInlineMarkdown(hMatch[2], imageMap)}</h${level}>`);
         i++;
         continue;
       }
@@ -172,9 +233,9 @@
           rows.push(splitTableRow(lines[i]));
           i++;
         }
-        const ths = headers.map((h) => `<th>${renderInlineMarkdown(h)}</th>`).join("");
+        const ths = headers.map((h) => `<th>${renderInlineMarkdown(h, imageMap)}</th>`).join("");
         const trs = rows
-          .map((r) => `<tr>${r.map((c) => `<td>${renderInlineMarkdown(c)}</td>`).join("")}</tr>`)
+          .map((r) => `<tr>${r.map((c) => `<td>${renderInlineMarkdown(c, imageMap)}</td>`).join("")}</tr>`)
           .join("");
         out.push(`<table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`);
         continue;
@@ -187,7 +248,7 @@
           quoteLines.push(lines[i].replace(/^\s*>\s?/, ""));
           i++;
         }
-        out.push(`<blockquote><p>${renderInlineMarkdown(quoteLines.join(" "))}</p></blockquote>`);
+        out.push(`<blockquote><p>${renderInlineMarkdown(quoteLines.join(" "), imageMap)}</p></blockquote>`);
         continue;
       }
 
@@ -195,7 +256,7 @@
       if (/^\s*[-*+]\s+/.test(line)) {
         const items = [];
         while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
-          items.push(`<li>${renderInlineMarkdown(lines[i].replace(/^\s*[-*+]\s+/, ""))}</li>`);
+          items.push(`<li>${renderInlineMarkdown(lines[i].replace(/^\s*[-*+]\s+/, ""), imageMap)}</li>`);
           i++;
         }
         out.push(`<ul>${items.join("")}</ul>`);
@@ -206,7 +267,7 @@
       if (/^\s*\d+[.)]\s+/.test(line)) {
         const items = [];
         while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) {
-          items.push(`<li>${renderInlineMarkdown(lines[i].replace(/^\s*\d+[.)]\s+/, ""))}</li>`);
+          items.push(`<li>${renderInlineMarkdown(lines[i].replace(/^\s*\d+[.)]\s+/, ""), imageMap)}</li>`);
           i++;
         }
         out.push(`<ol>${items.join("")}</ol>`);
@@ -227,7 +288,7 @@
         i++;
       }
       if (paraLines.length) {
-        out.push(`<p>${renderInlineMarkdown(paraLines.join(" "))}</p>`);
+        out.push(`<p>${renderInlineMarkdown(paraLines.join(" "), imageMap)}</p>`);
       }
     }
 
@@ -255,7 +316,7 @@
     return `<h3>${escapeHtml(heading)}</h3>\n<ul>${lis}</ul>`;
   }
 
-  function renderSummaryNoteHtml({ baseId, paperMeta, overviewData, rawMarkdown, lang, options }) {
+  function renderSummaryNoteHtml({ baseId, paperMeta, overviewData, rawMarkdown, lang, options, imageMap }) {
     const opts = Object.assign({ includeFullOverview: true, includeCitations: true }, options || {});
     const isZh = lang === "zh";
     const meta = paperMeta || {};
@@ -314,7 +375,7 @@
       if (opts.includeFullOverview && od.overview) {
         parts.push("<hr/>");
         parts.push(`<h2>${isZh ? "深度导读 (Overview)" : "Full Overview"}</h2>`);
-        parts.push(markdownToZoteroHtml(od.overview));
+        parts.push(markdownToZoteroHtml(od.overview, imageMap));
       }
 
       if (opts.includeCitations && Array.isArray(od.citations) && od.citations.length > 0) {
@@ -340,7 +401,7 @@
         parts.push(`<p>${escapeHtml(meta.abstract)}</p>`);
       }
       parts.push("<hr/>");
-      parts.push(markdownToZoteroHtml(rawMarkdown));
+      parts.push(markdownToZoteroHtml(rawMarkdown, imageMap));
     }
 
     const versionAttr = escapeHtml(meta.versionId || meta.versionLabel || "");
@@ -355,6 +416,8 @@
 
   const exported = {
     extractArxivBaseId,
+    extractImageUrls,
+    parseHtmlImgTag,
     normalizeBaseId,
     escapeHtml,
     markdownToZoteroHtml,

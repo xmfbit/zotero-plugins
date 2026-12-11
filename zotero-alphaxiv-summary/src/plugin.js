@@ -1,4 +1,4 @@
-/* global Zotero, AlphaXivCore, setTimeout, clearTimeout */
+/* global Zotero, AlphaXivCore, Blob, setTimeout, clearTimeout */
 
 (function (root) {
   "use strict";
@@ -9,9 +9,22 @@
     language: "zh",
     includeFullOverview: true,
     includeCitations: true,
+    embedImages: true,
     fillEmptyAbstract: true,
     tagNote: true,
   };
+
+  const MAX_EMBEDDED_IMAGES = 25;
+  const SUPPORTED_IMAGE_TYPES = new Set([
+    "image/jpeg",
+    "image/png",
+    "image/gif",
+    "image/webp",
+    "image/avif",
+    "image/svg+xml",
+    "image/bmp",
+    "image/apng",
+  ]);
 
   const ADD_DEBOUNCE_MS = 3500;
   const BATCH_DELAY_MS = 800;
@@ -126,7 +139,28 @@
         }
         report.prefPaneRegistered = Zotero.PreferencePanes.pluginPanes.some((p) => p.id === "alphaxiv-summary-prefpane");
         if (testItem) {
-          report.itemFetch = await this.fetchForItems([testItem], { source: "auto", forceRefresh: false });
+          const forceRefresh = Services.env.get("ZOTERO_SELFTEST_FORCE") === "1";
+          report.itemFetch = await this.fetchForItems([testItem], { source: "auto", forceRefresh });
+          const notes = await Zotero.Items.getAsync(testItem.getNotes(false));
+          const axNote = notes.find((n) => !n.deleted && AlphaXivCore.isAlphaXivNoteHtml(n.getNote()));
+          if (axNote) {
+            const rawHtml = axNote.getNote();
+            const embeddedMatches = rawHtml.match(/<img\b[^>]*data-attachment-key=/gi) || [];
+            let resolvedCount = 0;
+            try {
+              const exportedHtml = await Zotero.Notes.getExportableNote(axNote);
+              resolvedCount = (exportedHtml.match(/<img\b[^>]*src="data:image\//gi) || []).length;
+            }
+            catch (exportErr) {
+              report.exportError = String(exportErr);
+            }
+            report.noteCheck = {
+              noteKey: axNote.key,
+              embeddedImgCount: embeddedMatches.length,
+              resolvedDataUriCount: resolvedCount,
+              hasEscapedImgTag: rawHtml.includes("&lt;img"),
+            };
+          }
         }
         report.ok = true;
       }
@@ -410,6 +444,63 @@
       return null;
     }
 
+    _inferImageMimeFromUrl(url) {
+      const clean = String(url || "").split(/[?#]/)[0].toLowerCase();
+      if (clean.endsWith(".png")) return "image/png";
+      if (clean.endsWith(".webp")) return "image/webp";
+      if (clean.endsWith(".gif")) return "image/gif";
+      if (clean.endsWith(".svg")) return "image/svg+xml";
+      if (clean.endsWith(".avif")) return "image/avif";
+      if (clean.endsWith(".bmp")) return "image/bmp";
+      if (clean.endsWith(".jpg") || clean.endsWith(".jpeg")) return "image/jpeg";
+      return "image/jpeg";
+    }
+
+    async _downloadImageBlob(url) {
+      const req = await Zotero.HTTP.request("GET", url, {
+        responseType: "blob",
+        timeout: 20000,
+        headers: {
+          "User-Agent": `zotero-alphaxiv-summary/${this.version}`,
+          "Accept": "image/avif,image/webp,image/png,image/jpeg,image/*,*/*;q=0.8",
+        },
+      });
+      let blob = req && req.response;
+      if (!blob || !blob.size) {
+        return null;
+      }
+      let mime = (blob.type || "").split(";")[0].trim().toLowerCase();
+      if (!SUPPORTED_IMAGE_TYPES.has(mime)) {
+        mime = this._inferImageMimeFromUrl(url);
+        if (typeof Blob !== "undefined") {
+          blob = new Blob([blob], { type: mime });
+        }
+      }
+      return SUPPORTED_IMAGE_TYPES.has(mime) ? blob : null;
+    }
+
+    async _importNoteImages(note, urls) {
+      const imageMap = new Map();
+      const targets = (urls || []).slice(0, MAX_EMBEDDED_IMAGES);
+      for (const url of targets) {
+        try {
+          const blob = await this._downloadImageBlob(url);
+          if (!blob) continue;
+          const att = await Zotero.Attachments.importEmbeddedImage({
+            blob,
+            parentItemID: note.id,
+          });
+          if (att && att.key) {
+            imageMap.set(url, { attachmentKey: att.key });
+          }
+        }
+        catch (e) {
+          Zotero.logError(e);
+        }
+      }
+      return imageMap;
+    }
+
     async _processEntry(entry, { forceRefresh }) {
       const { item, fields, baseId } = entry;
       if (this._inFlightIds.has(item.id)) {
@@ -432,36 +523,71 @@
 
         const includeFullOverview = Boolean(this.getPref("includeFullOverview"));
         const includeCitations = Boolean(this.getPref("includeCitations"));
+        const embedImages = Boolean(this.getPref("embedImages"));
         const fillEmptyAbstract = Boolean(this.getPref("fillEmptyAbstract"));
         const tagNote = Boolean(this.getPref("tagNote"));
 
-        const html = AlphaXivCore.renderSummaryNoteHtml({
+        const renderParams = {
           baseId,
           paperMeta: fetched.paperMeta,
           overviewData: fetched.overviewData || null,
           rawMarkdown: fetched.rawMarkdown || null,
           lang: fetched.lang,
           options: { includeFullOverview, includeCitations },
-        });
+        };
+
+        const imageUrls =
+          embedImages && includeFullOverview
+            ? AlphaXivCore.extractImageUrls({
+                overviewData: fetched.overviewData || null,
+                rawMarkdown: fetched.rawMarkdown || null,
+              })
+            : [];
 
         let outcome;
         if (existingNote) {
+          const oldImageAttIds = existingNote.getAttachments(false);
+          const imageMap = imageUrls.length ? await this._importNoteImages(existingNote, imageUrls) : new Map();
+          const html = AlphaXivCore.renderSummaryNoteHtml({ ...renderParams, imageMap });
+
           existingNote.setNote(html);
           if (tagNote) {
             existingNote.addTag("alphaXiv");
           }
           await existingNote.saveTx();
+
+          if (imageMap.size > 0 && oldImageAttIds.length > 0) {
+            const oldAtts = await Zotero.Items.getAsync(oldImageAttIds);
+            for (const oldAtt of oldAtts) {
+              if (oldAtt && oldAtt.isEmbeddedImageAttachment && oldAtt.isEmbeddedImageAttachment()) {
+                try {
+                  await oldAtt.eraseTx();
+                }
+                catch (e) {
+                  Zotero.logError(e);
+                }
+              }
+            }
+          }
           outcome = "updated";
         }
         else {
           const note = new Zotero.Item("note");
           note.libraryID = item.libraryID;
           note.parentID = item.id;
-          note.setNote(html);
+          note.setNote(AlphaXivCore.renderSummaryNoteHtml(renderParams));
           if (tagNote) {
             note.addTag("alphaXiv");
           }
           await note.saveTx();
+
+          if (imageUrls.length) {
+            const imageMap = await this._importNoteImages(note, imageUrls);
+            if (imageMap.size > 0) {
+              note.setNote(AlphaXivCore.renderSummaryNoteHtml({ ...renderParams, imageMap }));
+              await note.saveTx();
+            }
+          }
           outcome = "created";
         }
 
