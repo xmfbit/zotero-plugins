@@ -7,35 +7,45 @@ function install() {}
 function uninstall() {}
 
 async function startup({ id, version, rootURI, resourceURI }) {
-  await Zotero.initializationPromise;
-  await Zotero.uiReadyPromise;
+  try {
+    await Zotero.initializationPromise;
+    await Zotero.uiReadyPromise;
 
-  const baseURI = rootURI || (resourceURI && resourceURI.spec);
-  const scope = {
-    Zotero,
-    Services,
-    ChromeUtils,
-    IOUtils,
-    PathUtils,
-    Components,
-    Cc: Components.classes,
-    Ci: Components.interfaces,
-    setTimeout,
-    clearTimeout,
-    setInterval,
-    clearInterval,
-  };
+    const baseURI = rootURI || (resourceURI && resourceURI.spec);
+    const scope = {
+      Zotero,
+      Services,
+      ChromeUtils,
+      IOUtils,
+      PathUtils,
+      Components,
+      Cc: Components.classes,
+      Ci: Components.interfaces,
+      setTimeout,
+      clearTimeout,
+      setInterval,
+      clearInterval,
+    };
 
-  Services.scriptloader.loadSubScript(baseURI + "src/core.js", scope);
-  Services.scriptloader.loadSubScript(baseURI + "src/plugin.js", scope);
+    Services.scriptloader.loadSubScript(baseURI + "src/core.js", scope);
+    Services.scriptloader.loadSubScript(baseURI + "src/plugin.js", scope);
 
-  AlphaXivSummaryInstance = scope.AlphaXivSummaryPlugin.create({
-    id,
-    version,
-    rootURI: baseURI,
-  });
-  Zotero.AlphaXivSummary = AlphaXivSummaryInstance;
-  await AlphaXivSummaryInstance.startup();
+    const PluginClass = scope.AlphaXivSummaryPlugin || globalThis.AlphaXivSummaryPlugin;
+    if (!PluginClass) {
+      throw new Error("AlphaXivSummaryPlugin not exported after loadSubScript");
+    }
+
+    AlphaXivSummaryInstance = PluginClass.create({
+      id,
+      version,
+      rootURI: baseURI,
+    });
+    Zotero.AlphaXivSummary = AlphaXivSummaryInstance;
+    await AlphaXivSummaryInstance.startup();
+  }
+  catch (e) {
+    Zotero.logError(e);
+  }
 }
 
 function onMainWindowLoad({ window }) {
@@ -46,7 +56,7 @@ function onMainWindowUnload({ window }) {
   AlphaXivSummaryInstance?.onMainWindowUnload(window);
 }
 
-async function shutdown({ reason }) {
+async function shutdown(data, reason) {
   if (typeof APP_SHUTDOWN !== "undefined" && reason === APP_SHUTDOWN) {
     return;
   }

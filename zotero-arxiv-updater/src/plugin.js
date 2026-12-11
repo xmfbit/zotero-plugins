@@ -130,13 +130,18 @@
       const iconURI = this.rootURI + "icons/icon.svg";
 
       const register = (menuID, target, menus) => {
-        Zotero.MenuManager.registerMenu({
+        const regKey = Zotero.MenuManager.registerMenu({
           menuID,
           pluginID: this.id,
           target,
           menus,
         });
-        this._registeredMenus.push(menuID);
+        if (regKey) {
+          this._registeredMenus.push(regKey);
+        }
+        else {
+          Zotero.warn(`[arXiv Updater] Failed to register menu ${menuID}`);
+        }
       };
 
       // Item context menu: Check & Force Download
@@ -601,4 +606,4 @@
   }
 
   root.ArxivUpdaterPlugin = ArxivUpdaterPlugin;
-})(typeof globalThis !== "undefined" ? globalThis : this);
+})(this);

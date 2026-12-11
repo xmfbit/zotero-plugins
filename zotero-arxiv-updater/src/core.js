@@ -321,4 +321,4 @@
     module.exports = exported;
   }
   root.ArxivUpdaterCore = exported;
-})(typeof globalThis !== "undefined" ? globalThis : this);
+})(this);

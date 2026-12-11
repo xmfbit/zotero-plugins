@@ -131,13 +131,18 @@
       const iconURI = this.rootURI + "icons/icon.svg";
 
       const register = (menuID, target, menus) => {
-        Zotero.MenuManager.registerMenu({
+        const regKey = Zotero.MenuManager.registerMenu({
           menuID,
           pluginID: this.id,
           target,
           menus,
         });
-        this._registeredMenus.push(menuID);
+        if (regKey) {
+          this._registeredMenus.push(regKey);
+        }
+        else {
+          Zotero.warn(`[alphaXiv Summary] Failed to register menu ${menuID}`);
+        }
       };
 
       register("alphaxiv-summary-item-menu", "main/library/item", [
@@ -559,4 +564,4 @@
   }
 
   root.AlphaXivSummaryPlugin = AlphaXivSummaryPlugin;
-})(typeof globalThis !== "undefined" ? globalThis : this);
+})(this);

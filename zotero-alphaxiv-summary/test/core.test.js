@@ -1,7 +1,10 @@
 "use strict";
 
 const assert = require("assert");
+const fs = require("fs");
 const https = require("https");
+const path = require("path");
+const vm = require("vm");
 const core = require("../src/core.js");
 
 function fetchJson(url) {
@@ -148,10 +151,28 @@ async function testLiveAlphaXivApi() {
   assert.strictEqual(p4.status, 404);
 }
 
+function testLoadSubScriptScopeExport() {
+  const ctx = vm.createContext({
+    Zotero: {},
+    setTimeout,
+    clearTimeout,
+  });
+  const scope = {};
+  ctx.__scope = scope;
+  const coreSrc = fs.readFileSync(path.join(__dirname, "../src/core.js"), "utf8");
+  const pluginSrc = fs.readFileSync(path.join(__dirname, "../src/plugin.js"), "utf8");
+  vm.runInContext(`(function() {\n${coreSrc}\n}).call(__scope);`, ctx);
+  assert.ok(scope.AlphaXivCore, "AlphaXivCore must attach to loadSubScript scope");
+  ctx.AlphaXivCore = scope.AlphaXivCore;
+  vm.runInContext(`(function() {\n${pluginSrc}\n}).call(__scope);`, ctx);
+  assert.ok(scope.AlphaXivSummaryPlugin, "AlphaXivSummaryPlugin must attach to loadSubScript scope");
+}
+
 (async function main() {
   testExtractArxivBaseId();
   testMarkdownToZoteroHtml();
   testNoteDetectionAndRendering();
+  testLoadSubScriptScopeExport();
   await testLiveAlphaXivApi();
   console.log("ALL TESTS PASSED (unit + live alphaXiv v3 API)");
 })().catch((err) => {

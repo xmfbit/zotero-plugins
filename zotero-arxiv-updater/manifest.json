@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "arXiv Version Updater",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Automatically checks arXiv papers in Zotero for newer versions, downloads the latest PDF while preserving older versions, and updates publication dates.",
   "author": "xmfbit",
   "homepage_url": "https://github.com/xmfbit/zotero-plugins/tree/main/zotero-arxiv-updater",

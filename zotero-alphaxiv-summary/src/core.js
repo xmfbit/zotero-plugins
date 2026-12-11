@@ -361,4 +361,4 @@
     module.exports = exported;
   }
   root.AlphaXivCore = exported;
-})(typeof globalThis !== "undefined" ? globalThis : this);
+})(this);

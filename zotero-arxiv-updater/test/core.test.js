@@ -1,7 +1,10 @@
 "use strict";
 
 const assert = require("assert");
+const fs = require("fs");
 const https = require("https");
+const path = require("path");
+const vm = require("vm");
 const core = require("../src/core.js");
 
 function fetchUrl(url) {
@@ -155,11 +158,31 @@ async function testLiveArxivQuery() {
   assert.strictEqual(map.get("2504.14519").version, 1);
 }
 
+function testLoadSubScriptScopeExport() {
+  const ctx = vm.createContext({
+    Zotero: {},
+    setTimeout,
+    clearTimeout,
+    setInterval,
+    clearInterval,
+  });
+  const scope = {};
+  ctx.__scope = scope;
+  const coreSrc = fs.readFileSync(path.join(__dirname, "../src/core.js"), "utf8");
+  const pluginSrc = fs.readFileSync(path.join(__dirname, "../src/plugin.js"), "utf8");
+  vm.runInContext(`(function() {\n${coreSrc}\n}).call(__scope);`, ctx);
+  assert.ok(scope.ArxivUpdaterCore, "ArxivUpdaterCore must attach to loadSubScript scope");
+  ctx.ArxivUpdaterCore = scope.ArxivUpdaterCore;
+  vm.runInContext(`(function() {\n${pluginSrc}\n}).call(__scope);`, ctx);
+  assert.ok(scope.ArxivUpdaterPlugin, "ArxivUpdaterPlugin must attach to loadSubScript scope");
+}
+
 (async function main() {
   testExtractArxivInfo();
   testParseArxivAtomXmlSample();
   testDetectAndDecide();
   testMergeExtraAndAttachmentMeta();
+  testLoadSubScriptScopeExport();
   await testLiveArxivQuery();
   console.log("ALL TESTS PASSED (unit + live arXiv Atom API)");
 })().catch((err) => {
