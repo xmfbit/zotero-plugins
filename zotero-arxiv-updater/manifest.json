@@ -1,0 +1,20 @@
+{
+  "manifest_version": 2,
+  "name": "arXiv Version Updater",
+  "version": "1.0.0",
+  "description": "Automatically checks arXiv papers in Zotero for newer versions, downloads the latest PDF while preserving older versions, and updates publication dates.",
+  "author": "xmfbit",
+  "homepage_url": "https://github.com/xmfbit/zotero-plugins/tree/main/zotero-arxiv-updater",
+  "icons": {
+    "48": "icons/icon.svg",
+    "96": "icons/icon.svg"
+  },
+  "applications": {
+    "zotero": {
+      "id": "arxiv-updater@local",
+      "update_url": "https://raw.githubusercontent.com/xmfbit/zotero-plugins/main/zotero-arxiv-updater/updates.json",
+      "strict_min_version": "7.0",
+      "strict_max_version": "11.*"
+    }
+  }
+}

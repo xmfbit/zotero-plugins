@@ -1,0 +1,20 @@
+{
+  "manifest_version": 2,
+  "name": "alphaXiv AI Summary",
+  "version": "1.0.0",
+  "description": "Automatically fetches alphaXiv AI summaries, structured takeaways, abstracts, and overviews for arXiv papers in Zotero and saves them as child notes.",
+  "author": "xmfbit",
+  "homepage_url": "https://github.com/xmfbit/zotero-plugins/tree/main/zotero-alphaxiv-summary",
+  "icons": {
+    "48": "icons/icon.svg",
+    "96": "icons/icon.svg"
+  },
+  "applications": {
+    "zotero": {
+      "id": "alphaxiv-summary@local",
+      "update_url": "https://raw.githubusercontent.com/xmfbit/zotero-plugins/main/zotero-alphaxiv-summary/updates.json",
+      "strict_min_version": "7.0",
+      "strict_max_version": "11.*"
+    }
+  }
+}

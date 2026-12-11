@@ -1,0 +1,18 @@
+{
+  "addons": {
+    "arxiv-updater@local": {
+      "updates": [
+        {
+          "version": "1.0.0",
+          "update_link": "https://raw.githubusercontent.com/xmfbit/zotero-plugins/main/zotero-arxiv-updater/dist/zotero-arxiv-updater.xpi",
+          "applications": {
+            "zotero": {
+              "strict_min_version": "7.0",
+              "strict_max_version": "11.*"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
