@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate, test, and build both plugins
+        run: |
+          set -euo pipefail
+          node --check scripts/update-updates-json.mjs
+
+          for dir in zotero-alphaxiv-summary zotero-arxiv-updater; do
+            echo "=== Checking $dir ==="
+            node --check "$dir/bootstrap.js"
+            for f in "$dir"/src/*.js; do
+              node --check "$f"
+            done
+
+            node -e '
+              const fs = require("fs");
+              const dir = process.argv[1];
+              const m = JSON.parse(fs.readFileSync(`${dir}/manifest.json`, "utf8"));
+              const u = JSON.parse(fs.readFileSync(`${dir}/updates.json`, "utf8"));
+              const id = m.applications?.zotero?.id;
+              if (!id) throw new Error(`${dir}/manifest.json missing zotero id`);
+              if (!u.addons?.[id]?.updates?.length) throw new Error(`${dir}/updates.json missing updates for ${id}`);
+              console.log(`${dir}: id=${id} manifest=${m.version}`);
+            ' "$dir"
+
+            (cd "$dir" && node test/core.test.js && bash build.sh)
+          done

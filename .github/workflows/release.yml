@@ -1,0 +1,150 @@
+name: Release Zotero Plugin
+
+on:
+  push:
+    tags:
+      - "alphaxiv-v*"
+      - "arxiv-updater-v*"
+  workflow_dispatch:
+    inputs:
+      plugin:
+        description: "Plugin directory to release"
+        required: true
+        type: choice
+        options:
+          - zotero-alphaxiv-summary
+          - zotero-arxiv-updater
+      version:
+        description: "Version without 'v' (optional, defaults to manifest.json version)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zotero-plugins-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Resolve release target and validate manifest version
+        id: meta
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            PLUGIN_DIR="${{ github.event.inputs.plugin }}"
+            MANIFEST_VER=$(node -e "console.log(JSON.parse(require('fs').readFileSync('$PLUGIN_DIR/manifest.json','utf8')).version)")
+            INPUT_VER="${{ github.event.inputs.version }}"
+            VERSION="${INPUT_VER:-$MANIFEST_VER}"
+            if [ "$PLUGIN_DIR" = "zotero-alphaxiv-summary" ]; then
+              TAG_NAME="alphaxiv-v${VERSION}"
+              XPI_NAME="zotero-alphaxiv-summary.xpi"
+            else
+              TAG_NAME="arxiv-updater-v${VERSION}"
+              XPI_NAME="zotero-arxiv-updater.xpi"
+            fi
+          else
+            TAG_NAME="${GITHUB_REF_NAME}"
+            case "$TAG_NAME" in
+              alphaxiv-v*)
+                PLUGIN_DIR="zotero-alphaxiv-summary"
+                VERSION="${TAG_NAME#alphaxiv-v}"
+                XPI_NAME="zotero-alphaxiv-summary.xpi"
+                ;;
+              arxiv-updater-v*)
+                PLUGIN_DIR="zotero-arxiv-updater"
+                VERSION="${TAG_NAME#arxiv-updater-v}"
+                XPI_NAME="zotero-arxiv-updater.xpi"
+                ;;
+              *)
+                echo "Unsupported tag format: $TAG_NAME" >&2
+                exit 1
+                ;;
+            esac
+            MANIFEST_VER=$(node -e "console.log(JSON.parse(require('fs').readFileSync('$PLUGIN_DIR/manifest.json','utf8')).version)")
+          fi
+
+          if [ "$MANIFEST_VER" != "$VERSION" ]; then
+            echo "ERROR: $PLUGIN_DIR/manifest.json version ($MANIFEST_VER) does not match release version ($VERSION)" >&2
+            exit 1
+          fi
+
+          echo "plugin_dir=$PLUGIN_DIR" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
+          echo "xpi_name=$XPI_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Run checks, tests, and package XPI
+        run: |
+          set -euo pipefail
+          PLUGIN_DIR="${{ steps.meta.outputs.plugin_dir }}"
+          XPI_NAME="${{ steps.meta.outputs.xpi_name }}"
+
+          node --check "$PLUGIN_DIR/bootstrap.js"
+          for f in "$PLUGIN_DIR"/src/*.js; do
+            node --check "$f"
+          done
+
+          (cd "$PLUGIN_DIR" && node test/core.test.js && bash build.sh)
+          test -f "$PLUGIN_DIR/dist/$XPI_NAME"
+          cp "$PLUGIN_DIR/dist/$XPI_NAME" "/tmp/$XPI_NAME"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          PLUGIN_DIR="${{ steps.meta.outputs.plugin_dir }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          TAG_NAME="${{ steps.meta.outputs.tag_name }}"
+          XPI_NAME="${{ steps.meta.outputs.xpi_name }}"
+
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" "/tmp/$XPI_NAME" --clobber
+          else
+            gh release create "$TAG_NAME" "/tmp/$XPI_NAME" \
+              --title "$PLUGIN_DIR v$VERSION" \
+              --generate-notes
+          fi
+
+      - name: Update updates.json with Release link and SHA-256 hash
+        run: |
+          set -euo pipefail
+          PLUGIN_DIR="${{ steps.meta.outputs.plugin_dir }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          TAG_NAME="${{ steps.meta.outputs.tag_name }}"
+          XPI_NAME="${{ steps.meta.outputs.xpi_name }}"
+
+          git fetch origin main
+          git checkout -B main origin/main
+
+          node scripts/update-updates-json.mjs \
+            --plugin-dir "$PLUGIN_DIR" \
+            --version "$VERSION" \
+            --tag "$TAG_NAME" \
+            --xpi-path "/tmp/$XPI_NAME" \
+            --repo "${{ github.repository }}"
+
+          if ! git diff --quiet "$PLUGIN_DIR/updates.json"; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$PLUGIN_DIR/updates.json"
+            git commit -m "chore(release): update $PLUGIN_DIR/updates.json for $TAG_NAME [skip ci]"
+            git pull --rebase origin main
+            git push origin main
+          else
+            echo "No changes needed in $PLUGIN_DIR/updates.json"
+          fi
