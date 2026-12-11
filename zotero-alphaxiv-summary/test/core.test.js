@@ -164,6 +164,110 @@ function testNoteDetectionAndRendering() {
   assert.strictEqual(core.pickAbstractForItem({ abstract: "En" }, { abstract: "中文" }), "中文");
 }
 
+async function fetchText(url) {
+  const res = await fetch(url);
+  const text = await res.text();
+  return { status: res.status, text };
+}
+
+function testHtmlFigureParsingAndLlmHelpers() {
+  const sampleHtml = `
+    <html><body>
+      <img src="https://static.arxiv.org/static/browse/0.3.4/images/arxiv-logo.svg" alt="logo">
+      <figure id="S2.F1">
+        <img src="2610.28096v1/Figure/overview.png" alt="Overview">
+        <figcaption><span class="ltx_tag">Figure 1:</span> Overall KPage architecture.</figcaption>
+      </figure>
+      <figure id="S3.F2">
+        <img src="2610.28096v1/Figure/icon.svg" alt="Vector">
+        <img src="data:image/png;base64,iVBORw0KGgo=" alt="Tiny">
+        <img src="https://example.org/fig2.jpg" alt="Chart">
+        <figcaption>Throughput comparison across batch sizes.</figcaption>
+      </figure>
+    </body></html>
+  `;
+  const figs = core.parseArxivHtmlFigures(sampleHtml, "2610.28096");
+  assert.strictEqual(figs.length, 2);
+  assert.strictEqual(figs[0].ref, "HTML_FIG_1");
+  assert.strictEqual(figs[0].url, "https://arxiv.org/html/2610.28096v1/Figure/overview.png");
+  assert.ok(figs[0].caption.includes("Overall KPage architecture."));
+  assert.strictEqual(figs[1].ref, "HTML_FIG_2");
+  assert.strictEqual(figs[1].url, "https://example.org/fig2.jpg");
+
+  // normalizeBbox variants
+  const b1 = core.normalizeBbox({ x1: 0.1, y1: 0.2, x2: 0.8, y2: 0.5 }, 0.01);
+  assert.ok(Math.abs(b1.x1 - 0.09) < 1e-6 && Math.abs(b1.x2 - 0.81) < 1e-6);
+  const b2 = core.normalizeBbox([100, 200, 900, 600], 0);
+  assert.ok(Math.abs(b2.x1 - 0.1) < 1e-6 && Math.abs(b2.y2 - 0.6) < 1e-6);
+  const b3 = core.normalizeBbox({ x: 0.1, y: 0.2, w: 0.5, h: 0.3 }, 0);
+  assert.ok(Math.abs(b3.x2 - 0.6) < 1e-6 && Math.abs(b3.y2 - 0.5) < 1e-6);
+  assert.strictEqual(core.normalizeBbox({ x1: 0.5, y1: 0.5, x2: 0.505, y2: 0.6 }, 0), null);
+
+  // parseLlmJsonOutput
+  const llmOut = core.parseLlmJsonOutput(
+    "```json\n" +
+      JSON.stringify({
+        title: "Demo Paper",
+        abstract: "Abs text",
+        summary: {
+          summary: "Core summary.",
+          originalProblem: ["P1"],
+          solution: ["S1"],
+          results: ["R1"],
+          keyInsights: ["K1"],
+        },
+        overview: "## Section 1\n\nText with $x^2$.\n\n{{FIG_1}}\n\nMore text.",
+        selectedFigures: [
+          {
+            id: "FIG_1",
+            kind: "pdf_crop",
+            sourceRef: null,
+            page: 3,
+            bbox: { x1: 0.1, y1: 0.2, x2: 0.9, y2: 0.5 },
+            caption: "Figure 1",
+          },
+        ],
+        citations: [{ title: "Ref", fullCitation: "Auth 2024", justification: "Baseline" }],
+      }) +
+      "\n```"
+  );
+  assert.strictEqual(llmOut.title, "Demo Paper");
+  assert.strictEqual(llmOut.selectedFigures[0].page, 3);
+
+  // Schemas: Gemini must NOT have additionalProperties or array type declarations
+  const { openAiSchema, geminiSchema } = core.buildLlmPromptAndSchema({
+    lang: "zh",
+    figureCatalog: figs,
+    paperTitle: "KPage",
+    baseId: "2610.28096",
+  });
+  assert.strictEqual(openAiSchema.additionalProperties, false);
+  const geminiStr = JSON.stringify(geminiSchema);
+  assert.ok(!geminiStr.includes("additionalProperties"), "geminiSchema must strip additionalProperties");
+  assert.strictEqual(geminiSchema.properties.selectedFigures.items.properties.page.nullable, true);
+
+  // Rendering LLM guide with figureAttachmentMap & {{FIG_1}}
+  const figAttMap = new Map([["FIG_1", { attachmentKey: "KEYFIG1", caption: "Figure 1" }]]);
+  const noteHtml = core.renderSummaryNoteHtml({
+    baseId: "",
+    itemKey: "ITEM99",
+    paperMeta: { title: "Local PDF Paper" },
+    overviewData: llmOut,
+    lang: "zh",
+    source: "llm",
+    provider: "gemini",
+    modelName: "gemini-4-neon",
+    selectedFigures: llmOut.selectedFigures,
+    figureAttachmentMap: figAttMap,
+  });
+  assert.ok(noteHtml.includes("[AI 导读]"));
+  assert.ok(noteHtml.includes('data-summary-source="llm"'));
+  assert.ok(noteHtml.includes('data-summary-item="ITEM99"'));
+  assert.ok(noteHtml.includes('<img data-attachment-key="KEYFIG1"'));
+  assert.ok(!noteHtml.includes("{{FIG_1}}"));
+  assert.strictEqual(core.isAlphaXivNoteHtml(noteHtml), true);
+}
+
 async function testLiveAlphaXivApi() {
   // 1. 2207.00032 -> should return paper meta + zh overview + en overview
   const p1 = await fetchJson("https://api.alphaxiv.org/papers/v3/2207.00032");
@@ -191,11 +295,16 @@ async function testLiveAlphaXivApi() {
   assert.strictEqual(p2zh.status, 200);
   assert.ok(p2zh.json && p2zh.json.title);
 
-  // 3. 2610.28096 (KPage) -> paper exists (200), overview not generated yet (404)
+  // 3. 2610.28096 (KPage) -> paper exists (200), overview not generated yet (404), HTML5 has figures
   const p3 = await fetchJson("https://api.alphaxiv.org/papers/v3/2610.28096");
   assert.strictEqual(p3.status, 200);
   const p3zh = await fetchJson(`https://api.alphaxiv.org/papers/v3/${p3.json.versionId}/overview/zh`);
   assert.strictEqual(p3zh.status, 404);
+  const kpageHtml = await fetchText("https://arxiv.org/html/2610.28096");
+  assert.strictEqual(kpageHtml.status, 200);
+  const kpageFigs = core.parseArxivHtmlFigures(kpageHtml.text, "2610.28096");
+  assert.ok(kpageFigs.length >= 3, `Expected >=3 HTML5 figures on KPage, got ${kpageFigs.length}`);
+  assert.ok(kpageFigs.every((f) => f.url.startsWith("https://arxiv.org/html/2610.28096")));
 
   // 4. 9999.99999 -> 404 handled cleanly
   const p4 = await fetchJson("https://api.alphaxiv.org/papers/v3/9999.99999");
@@ -222,29 +331,45 @@ async function testLiveAlphaXivApi() {
 function testLoadSubScriptScopeExport() {
   const ctx = vm.createContext({
     Zotero: {},
+    Services: {},
+    ChromeUtils: {},
     setTimeout,
     clearTimeout,
   });
   const scope = {};
   ctx.__scope = scope;
-  const coreSrc = fs.readFileSync(path.join(__dirname, "../src/core.js"), "utf8");
-  const pluginSrc = fs.readFileSync(path.join(__dirname, "../src/plugin.js"), "utf8");
-  vm.runInContext(`(function() {\n${coreSrc}\n}).call(__scope);`, ctx);
-  assert.ok(scope.AlphaXivCore, "AlphaXivCore must attach to loadSubScript scope");
-  ctx.AlphaXivCore = scope.AlphaXivCore;
-  vm.runInContext(`(function() {\n${pluginSrc}\n}).call(__scope);`, ctx);
-  assert.ok(scope.AlphaXivSummaryPlugin, "AlphaXivSummaryPlugin must attach to loadSubScript scope");
+  const files = [
+    ["../src/core.js", "AlphaXivCore"],
+    ["../src/llm.js", "AlphaXivLlmClient"],
+    ["../src/pdfFigures.js", "AlphaXivPdfFigures"],
+    ["../src/plugin.js", "AlphaXivSummaryPlugin"],
+  ];
+  for (const [rel, exportName] of files) {
+    const src = fs.readFileSync(path.join(__dirname, rel), "utf8");
+    vm.runInContext(`(function() {\n${src}\n}).call(__scope);`, ctx);
+    assert.ok(scope[exportName], `${exportName} must attach to loadSubScript scope`);
+    ctx[exportName] = scope[exportName];
+  }
 }
 
 function testFluentLabelAttributes() {
   const pluginSrc = fs.readFileSync(path.join(__dirname, "../src/plugin.js"), "utf8");
-  const ids = Array.from(pluginSrc.matchAll(/l10nID:\s*"([^"]+)"/g), (m) => m[1]);
-  assert.ok(ids.length >= 4);
+  const prefXml = fs.readFileSync(path.join(__dirname, "../src/preferences.xhtml"), "utf8");
+  const menuIds = Array.from(pluginSrc.matchAll(/l10nID:\s*"([^"]+)"/g), (m) => m[1]);
+  const widgetIds = Array.from(prefXml.matchAll(/<(?:checkbox|button)\b[^>]*data-l10n-id="([^"]+)"/g), (m) => m[1]);
+  const attrIds = Array.from(new Set([...menuIds, ...widgetIds]));
+  const allPrefIds = Array.from(prefXml.matchAll(/data-l10n-id="([^"]+)"/g), (m) => m[1]);
+
+  assert.ok(menuIds.length >= 5);
+  assert.ok(widgetIds.length >= 8);
   for (const loc of ["zh-CN", "en-US"]) {
     const ftl = fs.readFileSync(path.join(__dirname, `../locale/${loc}/alphaxiv-summary.ftl`), "utf8");
-    for (const id of ids) {
+    for (const id of attrIds) {
       const re = new RegExp(`${id}\\s*=\\s*\\n\\s*\\.label\\s*=\\s*\\S+`);
       assert.ok(re.test(ftl), `Missing .label attribute for ${id} in ${loc}`);
+    }
+    for (const id of allPrefIds) {
+      assert.ok(new RegExp(`^${id}\\s*=`, "m").test(ftl), `Missing FTL key ${id} in ${loc}`);
     }
   }
 }
@@ -253,10 +378,11 @@ function testFluentLabelAttributes() {
   testExtractArxivBaseId();
   testMarkdownToZoteroHtml();
   testNoteDetectionAndRendering();
+  testHtmlFigureParsingAndLlmHelpers();
   testLoadSubScriptScopeExport();
   testFluentLabelAttributes();
   await testLiveAlphaXivApi();
-  console.log("ALL TESTS PASSED (unit + live alphaXiv v3 API)");
+  console.log("ALL TESTS PASSED (unit + live alphaXiv v3 + arXiv HTML5)");
 })().catch((err) => {
   console.error("TEST FAILED:", err);
   process.exit(1);

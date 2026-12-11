@@ -20,6 +20,9 @@ async function startup({ id, version, rootURI, resourceURI }) {
       PathUtils,
       Components,
       Blob: typeof Blob !== "undefined" ? Blob : undefined,
+      Uint8Array: typeof Uint8Array !== "undefined" ? Uint8Array : undefined,
+      btoa: typeof btoa !== "undefined" ? btoa : undefined,
+      URL: typeof URL !== "undefined" ? URL : undefined,
       Cc: Components.classes,
       Ci: Components.interfaces,
       setTimeout,
@@ -29,6 +32,8 @@ async function startup({ id, version, rootURI, resourceURI }) {
     };
 
     Services.scriptloader.loadSubScript(baseURI + "src/core.js", scope);
+    Services.scriptloader.loadSubScript(baseURI + "src/llm.js", scope);
+    Services.scriptloader.loadSubScript(baseURI + "src/pdfFigures.js", scope);
     Services.scriptloader.loadSubScript(baseURI + "src/plugin.js", scope);
 
     const PluginClass = scope.AlphaXivSummaryPlugin || globalThis.AlphaXivSummaryPlugin;

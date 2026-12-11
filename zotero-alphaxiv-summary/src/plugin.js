@@ -1,4 +1,4 @@
-/* global Zotero, AlphaXivCore, Blob, setTimeout, clearTimeout */
+/* global Zotero, AlphaXivCore, AlphaXivLlmClient, AlphaXivPdfFigures, IOUtils, Services, Blob, setTimeout, clearTimeout */
 
 (function (root) {
   "use strict";
@@ -6,12 +6,23 @@
   const PREF_PREFIX = "alphaxivSummary.";
   const DEFAULT_PREFS = {
     autoFetchOnAdd: true,
+    autoFallbackToLlm: true,
     language: "zh",
     includeFullOverview: true,
     includeCitations: true,
     embedImages: true,
     fillEmptyAbstract: true,
     tagNote: true,
+    llmProvider: "gemini",
+    geminiApiKey: "",
+    geminiModel: "gemini-4-neon",
+    geminiBaseUrl: "https://generativelanguage.googleapis.com",
+    openaiApiKey: "",
+    openaiModel: "gpt-6.2-astra",
+    openaiBaseUrl: "https://api.openai.com/v1",
+    claudeApiKey: "",
+    claudeModel: "claude-sonnet-4-20250514",
+    claudeBaseUrl: "https://api.anthropic.com",
   };
 
   const MAX_EMBEDDED_IMAGES = 25;
@@ -95,6 +106,19 @@
       const outPath = typeof Services !== "undefined" && Services.env.get("ZOTERO_ALPHAXIV_SELFTEST");
       if (!outPath) return;
       const report = { ok: false, version: this.version, menus: {}, prefPaneRegistered: false, itemFetch: null };
+      const stApiKey = Services.env.get("ZOTERO_SELFTEST_API_KEY") || "";
+      const stProvider = Services.env.get("ZOTERO_SELFTEST_PROVIDER") || "";
+      const stModel = Services.env.get("ZOTERO_SELFTEST_MODEL") || "";
+      const stForceLlm = Services.env.get("ZOTERO_SELFTEST_FORCE_LLM") === "1";
+
+      if (stApiKey) {
+        this._selftestLlmOverride = {
+          provider: stProvider || undefined,
+          apiKey: stApiKey,
+          model: stModel || undefined,
+        };
+      }
+
       try {
         const win = Zotero.getMainWindows()[0];
         const itemKey = Services.env.get("ZOTERO_SELFTEST_ITEM") || "";
@@ -138,9 +162,30 @@
           }
         }
         report.prefPaneRegistered = Zotero.PreferencePanes.pluginPanes.some((p) => p.id === "alphaxiv-summary-prefpane");
-        if (testItem) {
+        if (testItem && Services.env.get("ZOTERO_SELFTEST_PDF_SMOKE") === "1") {
+          const pdfInfo = await this._findPdfAttachment(testItem);
+          if (!pdfInfo) {
+            report.pdfSmoke = { ok: false, error: "No PDF attachment" };
+          }
+          else {
+            const pdfBytes = await IOUtils.read(pdfInfo.path);
+            const cropped = await AlphaXivPdfFigures.cropFiguresFromPdf(pdfBytes, [
+              { id: "SMOKE", page: 1, bbox: { x1: 0.1, y1: 0.1, x2: 0.9, y2: 0.5 }, caption: "smoke" },
+            ]);
+            const entry = cropped.get("SMOKE");
+            report.pdfSmoke = entry
+              ? { ok: true, width: entry.width, height: entry.height, size: entry.blob ? entry.blob.size : 0 }
+              : { ok: false, error: "cropFiguresFromPdf returned empty map" };
+          }
+        }
+        else if (testItem) {
           const forceRefresh = Services.env.get("ZOTERO_SELFTEST_FORCE") === "1";
-          report.itemFetch = await this.fetchForItems([testItem], { source: "auto", forceRefresh });
+          report.itemFetch = await this.fetchForItems([testItem], {
+            source: "auto",
+            forceRefresh,
+            allowLlm: Boolean(stApiKey || this.getPref("autoFallbackToLlm")),
+            forceLlm: stForceLlm,
+          });
           const notes = await Zotero.Items.getAsync(testItem.getNotes(false));
           const axNote = notes.find((n) => !n.deleted && AlphaXivCore.isAlphaXivNoteHtml(n.getNote()));
           if (axNote) {
@@ -149,6 +194,8 @@
             const displayMathMatches = rawHtml.match(/<pre\b[^>]*class="math"/gi) || [];
             const inlineMathMatches = rawHtml.match(/<span\b[^>]*class="math"/gi) || [];
             const withoutMathPre = rawHtml.replace(/<pre\b[^>]*class="math"[^>]*>[\s\S]*?<\/pre>/gi, "");
+            const srcMatch = rawHtml.match(/data-summary-source="([^"]+)"/i);
+            const modelMatch = rawHtml.match(/data-llm-model="([^"]+)"/i);
             let resolvedCount = 0;
             try {
               const exportedHtml = await Zotero.Notes.getExportableNote(axNote);
@@ -159,6 +206,8 @@
             }
             report.noteCheck = {
               noteKey: axNote.key,
+              summarySource: srcMatch ? srcMatch[1] : "alphaxiv",
+              llmModel: modelMatch ? modelMatch[1] : "",
               embeddedImgCount: embeddedMatches.length,
               resolvedDataUriCount: resolvedCount,
               hasEscapedImgTag: rawHtml.includes("&lt;img"),
@@ -167,11 +216,17 @@
               hasRawDisplayMath: withoutMathPre.includes("$$"),
             };
           }
+          if (this._lastCropError) {
+            report.cropError = this._lastCropError;
+          }
         }
         report.ok = true;
       }
       catch (e) {
         report.error = e ? (e.stack || e.message || String(e)) : "unknown error";
+      }
+      finally {
+        this._selftestLlmOverride = null;
       }
       await IOUtils.writeUTF8(outPath, JSON.stringify(report, null, 2));
     }
@@ -250,10 +305,10 @@
           l10nID: "alphaxiv-menu-fetch-items",
           icon: iconURI,
           onShowing: (_ev, context) => {
-            context.setVisible(this._filterArxivItems(context.items).length > 0);
+            context.setVisible(this._filterEligibleItems(context.items).length > 0);
           },
           onCommand: (_ev, context) => {
-            this.fetchForItems(context.items, { source: "manual", forceRefresh: false });
+            this.fetchForItems(context.items, { source: "manual", forceRefresh: false, allowLlm: true });
           },
         },
         {
@@ -261,10 +316,21 @@
           l10nID: "alphaxiv-menu-refresh-items",
           icon: iconURI,
           onShowing: (_ev, context) => {
-            context.setVisible(this._filterArxivItems(context.items).length > 0);
+            context.setVisible(this._filterEligibleItems(context.items).length > 0);
           },
           onCommand: (_ev, context) => {
-            this.fetchForItems(context.items, { source: "manual", forceRefresh: true });
+            this.fetchForItems(context.items, { source: "manual", forceRefresh: true, allowLlm: true });
+          },
+        },
+        {
+          menuType: "menuitem",
+          l10nID: "alphaxiv-menu-generate-llm",
+          icon: iconURI,
+          onShowing: (_ev, context) => {
+            context.setVisible(this._filterEligibleItems(context.items, { requirePdf: true }).length > 0);
+          },
+          onCommand: (_ev, context) => {
+            this.fetchForItems(context.items, { source: "manual", forceRefresh: true, allowLlm: true, forceLlm: true });
           },
         },
       ]);
@@ -299,11 +365,21 @@
 
     _registerNotifier() {
       const observer = {
-        notify: (event, type, ids) => {
+        notify: async (event, type, ids) => {
           if (type !== "item" || event !== "add") return;
           if (!this.getPref("autoFetchOnAdd")) return;
           for (const id of ids) {
-            this._scheduleAutoFetchForItemId(id);
+            try {
+              const added = Zotero.Items.get(id) || (await Zotero.Items.getAsync(id));
+              if (!added || added.deleted) continue;
+              const targetId = added.isAttachment && added.isAttachment() ? added.parentID : added.id;
+              if (targetId) {
+                this._scheduleAutoFetchForItemId(targetId);
+              }
+            }
+            catch (e) {
+              Zotero.logError(e);
+            }
           }
         },
       };
@@ -322,10 +398,10 @@
           if (!item || !item.isRegularItem || !item.isRegularItem() || item.deleted) {
             return;
           }
-          const fields = this._extractItemFields(item);
-          const baseId = AlphaXivCore.extractArxivBaseId(fields);
-          if (!baseId) return;
-          await this.fetchForItems([item], { source: "auto", forceRefresh: false });
+          const allowLlm = Boolean(this.getPref("autoFallbackToLlm"));
+          const eligible = this._filterEligibleItems([item]);
+          if (eligible.length === 0) return;
+          await this.fetchForItems([item], { source: "auto", forceRefresh: false, allowLlm });
         }
         catch (e) {
           Zotero.logError(e);
@@ -353,7 +429,21 @@
       };
     }
 
-    _filterArxivItems(items) {
+    _hasPdfAttachmentSync(item) {
+      if (!item || !item.getAttachments) return false;
+      const attIds = item.getAttachments(false);
+      if (!attIds || attIds.length === 0) return false;
+      for (const id of attIds) {
+        const att = Zotero.Items.get(id);
+        if (!att) return true; // Attachment not yet paged in memory; check asynchronously later
+        if (!att.deleted && att.attachmentContentType === "application/pdf") {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    _filterEligibleItems(items, { requirePdf = false } = {}) {
       if (!Array.isArray(items)) return [];
       const seen = new Set();
       const matched = [];
@@ -364,12 +454,114 @@
         if (seen.has(item.id)) continue;
         const fields = this._extractItemFields(item);
         const baseId = AlphaXivCore.extractArxivBaseId(fields);
-        if (baseId) {
+        const hasPdf = this._hasPdfAttachmentSync(item);
+        if (requirePdf ? hasPdf : Boolean(baseId || hasPdf)) {
           seen.add(item.id);
           matched.push({ item, fields, baseId });
         }
       }
       return matched;
+    }
+
+    _filterArxivItems(items) {
+      return this._filterEligibleItems(items).filter((e) => Boolean(e.baseId));
+    }
+
+    _getLlmConfig() {
+      const ov = this._selftestLlmOverride || {};
+      const provider = String(ov.provider || this.getPref("llmProvider") || DEFAULT_PREFS.llmProvider).toLowerCase();
+      const defaults = (typeof AlphaXivLlmClient !== "undefined" && AlphaXivLlmClient.PROVIDER_DEFAULTS[provider]) || {
+        model: DEFAULT_PREFS[`${provider}Model`] || "",
+        baseUrl: DEFAULT_PREFS[`${provider}BaseUrl`] || "",
+      };
+      const apiKey = String(
+        ov.apiKey !== undefined ? ov.apiKey : this.getPref(`${provider}ApiKey`) || ""
+      ).trim();
+      const model = String(ov.model || this.getPref(`${provider}Model`) || defaults.model).trim();
+      const baseUrl = String(ov.baseUrl || this.getPref(`${provider}BaseUrl`) || defaults.baseUrl).trim();
+      return { provider, apiKey, model, baseUrl };
+    }
+
+    async _findPdfAttachment(item) {
+      const attIds = item.getAttachments(false);
+      if (!attIds.length) return null;
+      const atts = await Zotero.Items.getAsync(attIds);
+      for (const att of atts) {
+        if (!att || att.deleted) continue;
+        if (att.attachmentContentType !== "application/pdf") continue;
+        try {
+          const path = await att.getFilePathAsync();
+          if (path) {
+            return { attachment: att, path };
+          }
+        }
+        catch {}
+      }
+      return null;
+    }
+
+    async _fetchArxivHtmlFigures(baseId) {
+      if (!baseId) return [];
+      try {
+        const res = await this._httpGet(`https://arxiv.org/html/${encodeURIComponent(baseId)}`);
+        if (res.status === 200 && res.text) {
+          return AlphaXivCore.parseArxivHtmlFigures(res.text, baseId);
+        }
+      }
+      catch (e) {
+        Zotero.debug(`[alphaXiv Summary] HTML5 figure fetch skipped for ${baseId}: ${e.message || e}`);
+      }
+      return [];
+    }
+
+    async _downloadDataUriOrBlob(url) {
+      if (/^data:image\//i.test(url)) {
+        try {
+          const commaIdx = url.indexOf(",");
+          if (commaIdx < 0) return null;
+          const header = url.slice(5, commaIdx);
+          const payload = url.slice(commaIdx + 1);
+          const mime = header.split(";")[0].trim().toLowerCase() || "image/png";
+          if (!SUPPORTED_IMAGE_TYPES.has(mime)) return null;
+          const isBase64 = /;base64/i.test(header);
+          const binaryStr = isBase64 ? atob(payload) : decodeURIComponent(payload);
+          const bytes = new Uint8Array(binaryStr.length);
+          for (let i = 0; i < binaryStr.length; i++) {
+            bytes[i] = binaryStr.charCodeAt(i);
+          }
+          return typeof Blob !== "undefined" ? new Blob([bytes], { type: mime }) : null;
+        }
+        catch {
+          return null;
+        }
+      }
+      return this._downloadImageBlob(url);
+    }
+
+    async _importFigureBlobs(note, figBlobMap) {
+      const figureAttachmentMap = new Map();
+      let count = 0;
+      for (const [figId, info] of figBlobMap.entries()) {
+        if (count >= MAX_EMBEDDED_IMAGES) break;
+        if (!info || !info.blob || !info.blob.size) continue;
+        try {
+          const att = await Zotero.Attachments.importEmbeddedImage({
+            blob: info.blob,
+            parentItemID: note.id,
+          });
+          if (att && att.key) {
+            figureAttachmentMap.set(figId, {
+              attachmentKey: att.key,
+              caption: info.caption || "",
+            });
+            count++;
+          }
+        }
+        catch (e) {
+          Zotero.logError(e);
+        }
+      }
+      return figureAttachmentMap;
     }
 
     async _httpGet(url) {
@@ -507,7 +699,150 @@
       return imageMap;
     }
 
-    async _processEntry(entry, { forceRefresh }) {
+    async _saveOrUpdateNote(item, existingNote, { renderParams, imageUrls = [], figBlobMap = null, tagNote = true }) {
+      const hasUrls = Array.isArray(imageUrls) && imageUrls.length > 0;
+      const hasFigBlobs = figBlobMap instanceof Map && figBlobMap.size > 0;
+
+      if (existingNote) {
+        const oldImageAttIds = existingNote.getAttachments(false);
+        const imageMap = hasUrls ? await this._importNoteImages(existingNote, imageUrls) : new Map();
+        const figureAttachmentMap = hasFigBlobs ? await this._importFigureBlobs(existingNote, figBlobMap) : new Map();
+        const html = AlphaXivCore.renderSummaryNoteHtml({
+          ...renderParams,
+          imageMap,
+          figureAttachmentMap,
+        });
+
+        existingNote.setNote(html);
+        if (tagNote) {
+          existingNote.addTag("alphaXiv");
+        }
+        await existingNote.saveTx();
+
+        if ((imageMap.size > 0 || figureAttachmentMap.size > 0) && oldImageAttIds.length > 0) {
+          const oldAtts = await Zotero.Items.getAsync(oldImageAttIds);
+          for (const oldAtt of oldAtts) {
+            if (oldAtt && oldAtt.isEmbeddedImageAttachment && oldAtt.isEmbeddedImageAttachment()) {
+              try {
+                await oldAtt.eraseTx();
+              }
+              catch (e) {
+                Zotero.logError(e);
+              }
+            }
+          }
+        }
+        return "updated";
+      }
+
+      const note = new Zotero.Item("note");
+      note.libraryID = item.libraryID;
+      note.parentID = item.id;
+      note.setNote(AlphaXivCore.renderSummaryNoteHtml(renderParams));
+      if (tagNote) {
+        note.addTag("alphaXiv");
+      }
+      await note.saveTx();
+
+      if (hasUrls || hasFigBlobs) {
+        const imageMap = hasUrls ? await this._importNoteImages(note, imageUrls) : new Map();
+        const figureAttachmentMap = hasFigBlobs ? await this._importFigureBlobs(note, figBlobMap) : new Map();
+        if (imageMap.size > 0 || figureAttachmentMap.size > 0) {
+          note.setNote(
+            AlphaXivCore.renderSummaryNoteHtml({
+              ...renderParams,
+              imageMap,
+              figureAttachmentMap,
+            })
+          );
+          await note.saveTx();
+        }
+      }
+      return "created";
+    }
+
+    async _generateViaLlm({ item, fields, baseId, preferredLang, paperMeta, includeFullOverview, embedImages, llmConfig }) {
+      const pdfInfo = await this._findPdfAttachment(item);
+      if (!pdfInfo) {
+        return { status: "no_pdf" };
+      }
+
+      const pdfBytes = await IOUtils.read(pdfInfo.path);
+      const filename = pdfInfo.attachment.attachmentFilename || "paper.pdf";
+      const figureCatalog = baseId && embedImages ? await this._fetchArxivHtmlFigures(baseId) : [];
+
+      const llmRes = await AlphaXivLlmClient.generatePaperGuide({
+        provider: llmConfig.provider,
+        apiKey: llmConfig.apiKey,
+        model: llmConfig.model,
+        baseUrl: llmConfig.baseUrl,
+        pdfBytes,
+        filename,
+        lang: preferredLang,
+        figureCatalog,
+        paperTitle: fields.title,
+        baseId,
+      });
+
+      const guide = llmRes.guide;
+      const selectedFigures = Array.isArray(guide.selectedFigures) ? guide.selectedFigures : [];
+      const figBlobMap = new Map();
+
+      if (embedImages && includeFullOverview && selectedFigures.length > 0) {
+        const htmlRefMap = new Map(figureCatalog.map((f) => [f.ref, f]));
+        const cropQueue = [];
+
+        for (const fig of selectedFigures) {
+          const figKey = String(fig.id || "").trim().toUpperCase();
+          if (!figKey) continue;
+          let resolved = false;
+          if (fig.kind === "html_ref" && fig.sourceRef && htmlRefMap.has(fig.sourceRef)) {
+            const url = htmlRefMap.get(fig.sourceRef).url;
+            try {
+              const blob = await this._downloadDataUriOrBlob(url);
+              if (blob) {
+                figBlobMap.set(figKey, { blob, caption: fig.caption || "" });
+                resolved = true;
+              }
+            }
+            catch (e) {
+              Zotero.debug(`[alphaXiv Summary] HTML figure download failed for ${url}: ${e.message || e}`);
+            }
+          }
+          if (!resolved && fig.page && fig.bbox) {
+            cropQueue.push(fig);
+          }
+        }
+
+        if (cropQueue.length > 0) {
+          this._lastCropError = null;
+          try {
+            const cropped = await AlphaXivPdfFigures.cropFiguresFromPdf(pdfBytes, cropQueue);
+            for (const [k, v] of cropped.entries()) {
+              figBlobMap.set(k, v);
+            }
+          }
+          catch (e) {
+            this._lastCropError = e ? (e.stack || e.message || String(e)) : "crop failed";
+            Zotero.logError(e);
+          }
+        }
+      }
+
+      return {
+        status: "ok_llm",
+        lang: preferredLang,
+        source: "llm",
+        provider: llmRes.provider,
+        modelName: llmRes.model,
+        paperMeta: paperMeta || { title: fields.title || guide.title, abstract: fields.abstractNote || guide.abstract },
+        overviewData: guide,
+        selectedFigures,
+        figBlobMap,
+      };
+    }
+
+    async _processEntry(entry, { forceRefresh = false, allowLlm = false, forceLlm = false } = {}) {
       const { item, fields, baseId } = entry;
       if (this._inFlightIds.has(item.id)) {
         return { status: "skipped" };
@@ -521,91 +856,84 @@
         }
 
         const preferredLang = this.getPref("language") || "zh";
-        const fetched = await this._fetchFromAlphaXiv(baseId, preferredLang);
-
-        if (fetched.status === "not_found" || fetched.status === "no_overview") {
-          return { status: "no_summary" };
-        }
-
         const includeFullOverview = Boolean(this.getPref("includeFullOverview"));
         const includeCitations = Boolean(this.getPref("includeCitations"));
         const embedImages = Boolean(this.getPref("embedImages"));
         const fillEmptyAbstract = Boolean(this.getPref("fillEmptyAbstract"));
         const tagNote = Boolean(this.getPref("tagNote"));
 
+        let fetched = null;
+        if (!forceLlm && baseId) {
+          fetched = await this._fetchFromAlphaXiv(baseId, preferredLang);
+        }
+
+        let usedLlm = false;
+        let llmResult = null;
+
+        if (forceLlm || !fetched || fetched.status === "not_found" || fetched.status === "no_overview") {
+          if (!allowLlm && !forceLlm) {
+            return { status: "no_summary" };
+          }
+          const llmConfig = this._getLlmConfig();
+          if (!llmConfig.apiKey) {
+            return { status: forceLlm ? "llm_no_key" : "no_summary" };
+          }
+
+          llmResult = await this._generateViaLlm({
+            item,
+            fields,
+            baseId,
+            preferredLang,
+            paperMeta: fetched && fetched.paperMeta ? fetched.paperMeta : null,
+            includeFullOverview,
+            embedImages,
+            llmConfig,
+          });
+          if (llmResult.status !== "ok_llm") {
+            return { status: llmResult.status };
+          }
+          usedLlm = true;
+        }
+
+        const active = usedLlm ? llmResult : fetched;
         const renderParams = {
           baseId,
-          paperMeta: fetched.paperMeta,
-          overviewData: fetched.overviewData || null,
-          rawMarkdown: fetched.rawMarkdown || null,
-          lang: fetched.lang,
+          itemKey: item.key,
+          paperMeta: active.paperMeta,
+          overviewData: active.overviewData || null,
+          rawMarkdown: active.rawMarkdown || null,
+          lang: active.lang,
           options: { includeFullOverview, includeCitations },
+          source: usedLlm ? "llm" : "alphaxiv",
+          provider: usedLlm ? active.provider : "",
+          modelName: usedLlm ? active.modelName : "",
+          selectedFigures: usedLlm ? active.selectedFigures : null,
         };
 
         const imageUrls =
-          embedImages && includeFullOverview
+          !usedLlm && embedImages && includeFullOverview
             ? AlphaXivCore.extractImageUrls({
-                overviewData: fetched.overviewData || null,
-                rawMarkdown: fetched.rawMarkdown || null,
+                overviewData: active.overviewData || null,
+                rawMarkdown: active.rawMarkdown || null,
               })
             : [];
 
-        let outcome;
-        if (existingNote) {
-          const oldImageAttIds = existingNote.getAttachments(false);
-          const imageMap = imageUrls.length ? await this._importNoteImages(existingNote, imageUrls) : new Map();
-          const html = AlphaXivCore.renderSummaryNoteHtml({ ...renderParams, imageMap });
-
-          existingNote.setNote(html);
-          if (tagNote) {
-            existingNote.addTag("alphaXiv");
-          }
-          await existingNote.saveTx();
-
-          if (imageMap.size > 0 && oldImageAttIds.length > 0) {
-            const oldAtts = await Zotero.Items.getAsync(oldImageAttIds);
-            for (const oldAtt of oldAtts) {
-              if (oldAtt && oldAtt.isEmbeddedImageAttachment && oldAtt.isEmbeddedImageAttachment()) {
-                try {
-                  await oldAtt.eraseTx();
-                }
-                catch (e) {
-                  Zotero.logError(e);
-                }
-              }
-            }
-          }
-          outcome = "updated";
-        }
-        else {
-          const note = new Zotero.Item("note");
-          note.libraryID = item.libraryID;
-          note.parentID = item.id;
-          note.setNote(AlphaXivCore.renderSummaryNoteHtml(renderParams));
-          if (tagNote) {
-            note.addTag("alphaXiv");
-          }
-          await note.saveTx();
-
-          if (imageUrls.length) {
-            const imageMap = await this._importNoteImages(note, imageUrls);
-            if (imageMap.size > 0) {
-              note.setNote(AlphaXivCore.renderSummaryNoteHtml({ ...renderParams, imageMap }));
-              await note.saveTx();
-            }
-          }
-          outcome = "created";
-        }
+        const outcome = await this._saveOrUpdateNote(item, existingNote, {
+          renderParams,
+          imageUrls,
+          figBlobMap: usedLlm ? active.figBlobMap : null,
+          tagNote,
+        });
 
         if (fillEmptyAbstract && !fields.abstractNote.trim()) {
-          const abs = AlphaXivCore.pickAbstractForItem(fetched.paperMeta, fetched.overviewData);
+          const abs = AlphaXivCore.pickAbstractForItem(active.paperMeta, active.overviewData);
           if (abs) {
             item.setField("abstractNote", abs);
             await item.saveTx();
           }
         }
 
-        return { status: outcome, lang: fetched.lang };
+        return { status: outcome, lang: active.lang, summarySource: usedLlm ? "llm" : "alphaxiv" };
       }
       finally {
         this._inFlightIds.delete(item.id);
@@ -640,16 +968,16 @@
         }
       }
 
-      return this.fetchForItems(items, { source: "manual", forceRefresh: false });
+      return this.fetchForItems(items, { source: "manual", forceRefresh: false, allowLlm: false });
     }
 
     async fetchAllMissingInLibrary({ source = "manual" } = {}) {
       const libraryID = Zotero.Libraries.userLibraryID;
       const items = await Zotero.Items.getAll(libraryID, true, false, false);
-      return this.fetchForItems(items, { source, forceRefresh: false });
+      return this.fetchForItems(items, { source, forceRefresh: false, allowLlm: false });
     }
 
-    async fetchForItems(rawItems, { source = "manual", forceRefresh = false } = {}) {
+    async fetchForItems(rawItems, { source = "manual", forceRefresh = false, allowLlm = false, forceLlm = false } = {}) {
       const isManual = source === "manual";
       if (isManual && this._isBatchRunning) {
         const busyPw = new Zotero.ProgressWindow();
@@ -660,16 +988,32 @@
         return null;
       }
 
-      const targets = this._filterArxivItems(rawItems);
+      if (forceLlm && !this._getLlmConfig().apiKey) {
+        if (isManual) {
+          const keyPw = new Zotero.ProgressWindow();
+          keyPw.changeHeadline("alphaXiv AI Summary");
+          keyPw.addDescription("尚未配置所选大模型的 API Key，请先在 Zotero 设置 -> alphaXiv Summary 中填写 Gemini / OpenAI / Claude API Key。");
+          keyPw.show();
+          keyPw.startCloseTimer(5500);
+        }
+        return { total: 0, created: 0, updated: 0, llmGenerated: 0, skipped: 0, noSummary: 0, errors: 0 };
+      }
+
+      const targets = forceLlm
+        ? this._filterEligibleItems(rawItems, { requirePdf: true })
+        : allowLlm
+          ? this._filterEligibleItems(rawItems)
+          : this._filterArxivItems(rawItems);
+
       if (targets.length === 0) {
         if (isManual) {
           const emptyPw = new Zotero.ProgressWindow();
           emptyPw.changeHeadline("alphaXiv AI Summary");
-          emptyPw.addDescription("未找到包含 arXiv ID 的文献条目。");
+          emptyPw.addDescription(forceLlm ? "未找到包含本地 PDF 附件的文献条目。" : "未找到包含 arXiv ID 或 PDF 的文献条目。");
           emptyPw.show();
           emptyPw.startCloseTimer(3500);
         }
-        return { total: 0, created: 0, updated: 0, skipped: 0, noSummary: 0, errors: 0 };
+        return { total: 0, created: 0, updated: 0, llmGenerated: 0, skipped: 0, noSummary: 0, errors: 0 };
       }
 
       if (isManual) this._isBatchRunning = true;
@@ -680,12 +1024,16 @@
         if (isManual) {
           pw = new Zotero.ProgressWindow();
           pw.changeHeadline("alphaXiv AI Summary");
-          progressItem = new pw.ItemProgress("note", `正在从 alphaXiv 获取 ${targets.length} 篇论文的 AI 总结…`);
+          const actionText = forceLlm
+            ? `正在调用大模型为 ${targets.length} 篇论文生成 AI 导读…`
+            : `正在获取 ${targets.length} 篇论文的 AI 总结…`;
+          progressItem = new pw.ItemProgress("note", actionText);
           pw.show();
         }
 
         let created = 0;
         let updated = 0;
+        let llmGenerated = 0;
         let skipped = 0;
         let noSummary = 0;
         let errors = 0;
@@ -698,22 +1046,24 @@
           const entry = targets[i];
           if (progressItem) {
             progressItem.setProgress(Math.round(((i + 1) / targets.length) * 100));
-            progressItem.setText(`(${i + 1}/${targets.length}) ${entry.fields.title || entry.baseId}`);
+            progressItem.setText(`(${i + 1}/${targets.length}) ${entry.fields.title || entry.baseId || entry.item.key}`);
           }
           try {
-            const res = await this._processEntry(entry, { forceRefresh });
+            const res = await this._processEntry(entry, { forceRefresh, allowLlm, forceLlm });
             if (res.status === "created") {
               created++;
-              createdTitles.push(entry.fields.title || entry.baseId);
+              if (res.summarySource === "llm") llmGenerated++;
+              createdTitles.push(entry.fields.title || entry.baseId || entry.item.key);
             }
             else if (res.status === "updated") {
               updated++;
-              createdTitles.push(entry.fields.title || entry.baseId);
+              if (res.summarySource === "llm") llmGenerated++;
+              createdTitles.push(entry.fields.title || entry.baseId || entry.item.key);
             }
             else if (res.status === "already_exists" || res.status === "skipped") {
               skipped++;
             }
-            else if (res.status === "no_summary") {
+            else if (res.status === "no_summary" || res.status === "no_pdf" || res.status === "llm_no_key") {
               noSummary++;
             }
           }
@@ -724,7 +1074,9 @@
         }
 
         const summary =
-          `新增总结: ${created} | 更新: ${updated} | 已有跳过: ${skipped} | 暂无总结: ${noSummary}` +
+          `新增总结: ${created} | 更新: ${updated}` +
+          (llmGenerated ? ` (LLM 生成: ${llmGenerated})` : "") +
+          ` | 已有跳过: ${skipped} | 暂无总结: ${noSummary}` +
           (errors ? ` | 失败: ${errors}` : "");
 
         if (isManual && pw && progressItem) {
@@ -740,13 +1092,13 @@
         }
         else if (!isManual && (created > 0 || updated > 0)) {
           const autoPw = new Zotero.ProgressWindow();
-          autoPw.changeHeadline("alphaXiv AI 总结已自动导入");
+          autoPw.changeHeadline(llmGenerated > 0 ? "AI 论文导读已自动生成" : "alphaXiv AI 总结已自动导入");
           autoPw.addDescription(createdTitles.slice(0, 3).join("\n"));
           autoPw.show();
           autoPw.startCloseTimer(4500);
         }
 
-        return { total: targets.length, created, updated, skipped, noSummary, errors };
+        return { total: targets.length, created, updated, llmGenerated, skipped, noSummary, errors };
       }
       finally {
         if (isManual) this._isBatchRunning = false;

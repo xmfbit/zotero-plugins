@@ -26,6 +26,70 @@
   </groupbox>
 
   <groupbox style="margin-top: 10px;">
+    <label><html:h3 data-l10n-id="alphaxiv-pref-section-llm" style="margin: 4px 0;">大模型备选导读（alphaXiv 未收录或非 arXiv PDF）</html:h3></label>
+    <checkbox id="alphaxiv-auto-fallback-llm" data-l10n-id="alphaxiv-pref-auto-fallback-llm" />
+    <hbox align="center" style="margin-top: 6px; margin-bottom: 8px; gap: 8px;">
+      <label control="alphaxiv-llm-provider" data-l10n-id="alphaxiv-pref-llm-provider" />
+      <html:select id="alphaxiv-llm-provider">
+        <html:option value="gemini" data-l10n-id="alphaxiv-pref-provider-gemini">Gemini（默认 · gemini-4-neon）</html:option>
+        <html:option value="openai" data-l10n-id="alphaxiv-pref-provider-openai">OpenAI（gpt-6.2-astra）</html:option>
+        <html:option value="claude" data-l10n-id="alphaxiv-pref-provider-claude">Claude（Anthropic）</html:option>
+      </html:select>
+    </hbox>
+
+    <vbox style="gap: 8px; margin-top: 4px;">
+      <vbox style="padding: 8px; border: 1px solid rgba(128,128,128,0.25); border-radius: 6px; gap: 4px;">
+        <label><html:strong data-l10n-id="alphaxiv-pref-gemini-heading">Gemini</html:strong></label>
+        <hbox align="center" style="gap: 8px;">
+          <label control="alphaxiv-gemini-key" data-l10n-id="alphaxiv-pref-api-key" style="min-width: 72px;" />
+          <html:input id="alphaxiv-gemini-key" type="password" autocomplete="off" style="flex: 1;" placeholder="AIza..." />
+        </hbox>
+        <hbox align="center" style="gap: 8px;">
+          <label control="alphaxiv-gemini-model" data-l10n-id="alphaxiv-pref-model" style="min-width: 72px;" />
+          <html:input id="alphaxiv-gemini-model" type="text" style="flex: 1;" placeholder="gemini-4-neon" />
+        </hbox>
+        <hbox align="center" style="gap: 8px;">
+          <label control="alphaxiv-gemini-baseurl" data-l10n-id="alphaxiv-pref-base-url" style="min-width: 72px;" />
+          <html:input id="alphaxiv-gemini-baseurl" type="text" style="flex: 1;" placeholder="https://generativelanguage.googleapis.com" />
+        </hbox>
+      </vbox>
+
+      <vbox style="padding: 8px; border: 1px solid rgba(128,128,128,0.25); border-radius: 6px; gap: 4px;">
+        <label><html:strong data-l10n-id="alphaxiv-pref-openai-heading">OpenAI</html:strong></label>
+        <hbox align="center" style="gap: 8px;">
+          <label control="alphaxiv-openai-key" data-l10n-id="alphaxiv-pref-api-key" style="min-width: 72px;" />
+          <html:input id="alphaxiv-openai-key" type="password" autocomplete="off" style="flex: 1;" placeholder="sk-..." />
+        </hbox>
+        <hbox align="center" style="gap: 8px;">
+          <label control="alphaxiv-openai-model" data-l10n-id="alphaxiv-pref-model" style="min-width: 72px;" />
+          <html:input id="alphaxiv-openai-model" type="text" style="flex: 1;" placeholder="gpt-6.2-astra" />
+        </hbox>
+        <hbox align="center" style="gap: 8px;">
+          <label control="alphaxiv-openai-baseurl" data-l10n-id="alphaxiv-pref-base-url" style="min-width: 72px;" />
+          <html:input id="alphaxiv-openai-baseurl" type="text" style="flex: 1;" placeholder="https://api.openai.com/v1" />
+        </hbox>
+      </vbox>
+
+      <vbox style="padding: 8px; border: 1px solid rgba(128,128,128,0.25); border-radius: 6px; gap: 4px;">
+        <label><html:strong data-l10n-id="alphaxiv-pref-claude-heading">Claude (Anthropic)</html:strong></label>
+        <hbox align="center" style="gap: 8px;">
+          <label control="alphaxiv-claude-key" data-l10n-id="alphaxiv-pref-api-key" style="min-width: 72px;" />
+          <html:input id="alphaxiv-claude-key" type="password" autocomplete="off" style="flex: 1;" placeholder="sk-ant-..." />
+        </hbox>
+        <hbox align="center" style="gap: 8px;">
+          <label control="alphaxiv-claude-model" data-l10n-id="alphaxiv-pref-model" style="min-width: 72px;" />
+          <html:input id="alphaxiv-claude-model" type="text" style="flex: 1;" placeholder="claude-sonnet-4-20250514" />
+        </hbox>
+        <hbox align="center" style="gap: 8px;">
+          <label control="alphaxiv-claude-baseurl" data-l10n-id="alphaxiv-pref-base-url" style="min-width: 72px;" />
+          <html:input id="alphaxiv-claude-baseurl" type="text" style="flex: 1;" placeholder="https://api.anthropic.com" />
+        </hbox>
+      </vbox>
+    </vbox>
+    <html:p data-l10n-id="alphaxiv-pref-llm-hint" style="margin: 6px 0 0; opacity: 0.75; font-size: 0.9em;">API Key 仅保存在本地 Zotero 配置中；批量扫描分类/全库时仅走 alphaXiv，不会自动消耗大模型额度。</html:p>
+  </groupbox>
+
+  <groupbox style="margin-top: 10px;">
     <label><html:h3 data-l10n-id="alphaxiv-pref-section-actions" style="margin: 4px 0;">手动批量操作</html:h3></label>
     <hbox align="center" style="margin-top: 4px;">
       <button id="alphaxiv-fetch-all-now" data-l10n-id="alphaxiv-pref-fetch-all-now" />
