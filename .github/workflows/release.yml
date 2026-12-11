@@ -128,6 +128,7 @@ jobs:
           TAG_NAME="${{ steps.meta.outputs.tag_name }}"
           XPI_NAME="${{ steps.meta.outputs.xpi_name }}"
 
+          git checkout -- "$PLUGIN_DIR/dist"
           git fetch origin main
           git checkout -B main origin/main
 
