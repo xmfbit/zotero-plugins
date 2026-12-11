@@ -140,6 +140,24 @@
     // Inline code spans first
     work = work.replace(/`([^`]+)`/g, (_, code) => stash(`<code>${escapeHtml(code)}</code>`));
 
+    // Inline math: $$...$$, \(...\), and $...$ before HTML escaping and italic/bold parsing
+    work = work.replace(/\$\$([^\n]+?)\$\$/g, (_, tex) => {
+      const clean = tex.trim();
+      return clean ? stash(`<span class="math">$${escapeHtml(clean)}$</span>`) : "";
+    });
+    work = work.replace(/\\\(([^\n]+?)\\\)/g, (_, tex) => {
+      const clean = tex.trim();
+      return clean ? stash(`<span class="math">$${escapeHtml(clean)}$</span>`) : "";
+    });
+    work = work.replace(
+      /(^|[^\\$])\$(?!\s)((?:\\.|[^$\\\n])*?[^\s$\\]|[^\s$\\])\$(?![0-9$])/g,
+      (full, prefix, tex) => {
+        const clean = tex.trim();
+        if (!clean) return full;
+        return `${prefix}${stash(`<span class="math">$${escapeHtml(clean)}$</span>`)}`;
+      }
+    );
+
     // Raw HTML <img ...> tags
     work = work.replace(/<img\b[^>]*>/gi, (tag) => {
       const parsed = parseHtmlImgTag(tag);
@@ -191,6 +209,46 @@
 
       if (!line.trim()) {
         i++;
+        continue;
+      }
+
+      // Display math blocks: single-line $$...$$ or \[...\] or multi-line $$ / \[ ... $$ / \]
+      const singleDollarDisplay = line.match(/^\s*\$\$(.+?)\$\$\s*$/);
+      if (singleDollarDisplay) {
+        const tex = singleDollarDisplay[1].trim();
+        if (tex) out.push(`<pre class="math">$$${escapeHtml(tex)}$$</pre>`);
+        i++;
+        continue;
+      }
+      const singleBracketDisplay = line.match(/^\s*\\\[(.+?)\\\]\s*$/);
+      if (singleBracketDisplay) {
+        const tex = singleBracketDisplay[1].trim();
+        if (tex) out.push(`<pre class="math">$$${escapeHtml(tex)}$$</pre>`);
+        i++;
+        continue;
+      }
+      if (/^\s*\$\$\s*$/.test(line)) {
+        const mathLines = [];
+        i++;
+        while (i < lines.length && !/^\s*\$\$\s*$/.test(lines[i])) {
+          mathLines.push(lines[i]);
+          i++;
+        }
+        if (i < lines.length) i++;
+        const tex = mathLines.join("\n").trim();
+        if (tex) out.push(`<pre class="math">$$${escapeHtml(tex)}$$</pre>`);
+        continue;
+      }
+      if (/^\s*\\\[\s*$/.test(line)) {
+        const mathLines = [];
+        i++;
+        while (i < lines.length && !/^\s*\\\]\s*$/.test(lines[i])) {
+          mathLines.push(lines[i]);
+          i++;
+        }
+        if (i < lines.length) i++;
+        const tex = mathLines.join("\n").trim();
+        if (tex) out.push(`<pre class="math">$$${escapeHtml(tex)}$$</pre>`);
         continue;
       }
 
@@ -279,7 +337,7 @@
       while (
         i < lines.length &&
         lines[i].trim() !== "" &&
-        !/^\s*(?:#{1,5}\s+|```|>\s?|[-*+]\s+|\d+[.)]\s+|---+|\*\*\*+)/.test(lines[i])
+        !/^\s*(?:#{1,5}\s+|```|>\s?|[-*+]\s+|\d+[.)]\s+|---+|\*\*\*+|\$\$|\\\[)/.test(lines[i])
       ) {
         if (lines[i].includes("|") && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
           break;
@@ -369,7 +427,7 @@
       if (absText) {
         const absLabel = titles.abstract || (isZh ? "论文摘要 (Abstract)" : "Abstract");
         parts.push(`<h2>${escapeHtml(absLabel)}</h2>`);
-        parts.push(`<p>${escapeHtml(absText)}</p>`);
+        parts.push(`<p>${renderInlineMarkdown(absText)}</p>`);
       }
 
       if (opts.includeFullOverview && od.overview) {
@@ -388,7 +446,7 @@
           .map((c) => {
             const t = c.title ? `<strong>${escapeHtml(c.title)}</strong>` : "";
             const fc = c.fullCitation ? ` — ${escapeHtml(c.fullCitation)}` : "";
-            const just = c.justification ? `<br/><em>${escapeHtml(c.justification)}</em>` : "";
+            const just = c.justification ? `<br/><em>${renderInlineMarkdown(c.justification)}</em>` : "";
             return `<li>${t}${fc}${just}</li>`;
           })
           .join("");
@@ -398,7 +456,7 @@
     else if (rawMarkdown) {
       if (meta.abstract) {
         parts.push(`<h2>${isZh ? "论文摘要 (Abstract)" : "Abstract"}</h2>`);
-        parts.push(`<p>${escapeHtml(meta.abstract)}</p>`);
+        parts.push(`<p>${renderInlineMarkdown(meta.abstract)}</p>`);
       }
       parts.push("<hr/>");
       parts.push(markdownToZoteroHtml(rawMarkdown, imageMap));

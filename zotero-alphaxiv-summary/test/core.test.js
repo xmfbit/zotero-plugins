@@ -103,6 +103,30 @@ function testMarkdownToZoteroHtml() {
   const fallbackHtml = core.markdownToZoteroHtml(htmlImgMd);
   assert.ok(!fallbackHtml.includes("&lt;img"));
   assert.ok(fallbackHtml.includes('<em>[配图]</em> <a href="https://paper-assets.alphaxiv.org/figures/2505.13389v5/img-3.jpeg">Attention Visualization</a>'));
+
+  // Math rendering tests (display + inline + currency/code safety)
+  const mathMd = [
+    "Inline $O_c$, $a * b * c$, $1.57\\times$, \\(x_i\\), and code `$x$` plus currency $10 and $20 today.",
+    "",
+    "$$",
+    "O = O_c \\odot G_c + O_f \\odot G_f",
+    "$$",
+    "",
+    "$$ y = W x + b $$",
+    "",
+    "\\[ E = mc^2 \\]",
+  ].join("\n");
+  const mathHtml = core.markdownToZoteroHtml(mathMd);
+  assert.ok(mathHtml.includes('<span class="math">$O_c$</span>'));
+  assert.ok(mathHtml.includes('<span class="math">$a * b * c$</span>'));
+  assert.ok(mathHtml.includes('<span class="math">$1.57\\times$</span>'));
+  assert.ok(mathHtml.includes('<span class="math">$x_i$</span>'));
+  assert.ok(mathHtml.includes("<code>$x$</code>"));
+  assert.ok(mathHtml.includes("currency $10 and $20 today."));
+  assert.ok(!mathHtml.includes('<span class="math">$10'));
+  assert.ok(mathHtml.includes('<pre class="math">$$O = O_c \\odot G_c + O_f \\odot G_f$$</pre>'));
+  assert.ok(mathHtml.includes('<pre class="math">$$y = W x + b$$</pre>'));
+  assert.ok(mathHtml.includes('<pre class="math">$$E = mc^2$$</pre>'));
 }
 
 function testNoteDetectionAndRendering() {
@@ -185,6 +209,14 @@ async function testLiveAlphaXivApi() {
   const p5Urls = core.extractImageUrls({ overviewData: p5zh.json });
   assert.ok(p5Urls.length >= 5, `Expected >=5 figure URLs in VSA overview, got ${p5Urls.length}`);
   assert.ok(p5Urls.some((u) => u.includes("img-3.jpeg")));
+  const p5Html = core.renderSummaryNoteHtml({
+    baseId: "2505.13389",
+    paperMeta: p5.json,
+    overviewData: p5zh.json,
+    lang: "zh",
+  });
+  assert.ok(p5Html.includes('<pre class="math">$$O = O_c \\odot G_c + O_f \\odot G_f$$</pre>'));
+  assert.ok(p5Html.includes('<span class="math">$O_c$</span>'));
 }
 
 function testLoadSubScriptScopeExport() {

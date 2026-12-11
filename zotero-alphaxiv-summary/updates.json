@@ -3,7 +3,7 @@
     "alphaxiv-summary@local": {
       "updates": [
         {
-          "version": "1.0.3",
+          "version": "1.0.4",
           "update_link": "https://raw.githubusercontent.com/xmfbit/zotero-plugins/main/zotero-alphaxiv-summary/dist/zotero-alphaxiv-summary.xpi",
           "applications": {
             "zotero": {

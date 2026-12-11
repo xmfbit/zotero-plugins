@@ -146,6 +146,9 @@
           if (axNote) {
             const rawHtml = axNote.getNote();
             const embeddedMatches = rawHtml.match(/<img\b[^>]*data-attachment-key=/gi) || [];
+            const displayMathMatches = rawHtml.match(/<pre\b[^>]*class="math"/gi) || [];
+            const inlineMathMatches = rawHtml.match(/<span\b[^>]*class="math"/gi) || [];
+            const withoutMathPre = rawHtml.replace(/<pre\b[^>]*class="math"[^>]*>[\s\S]*?<\/pre>/gi, "");
             let resolvedCount = 0;
             try {
               const exportedHtml = await Zotero.Notes.getExportableNote(axNote);
@@ -159,6 +162,9 @@
               embeddedImgCount: embeddedMatches.length,
               resolvedDataUriCount: resolvedCount,
               hasEscapedImgTag: rawHtml.includes("&lt;img"),
+              displayMathCount: displayMathMatches.length,
+              inlineMathCount: inlineMathMatches.length,
+              hasRawDisplayMath: withoutMathPre.includes("$$"),
             };
           }
         }
