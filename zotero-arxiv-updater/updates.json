@@ -4,7 +4,9 @@
       "updates": [
         {
           "version": "1.0.2",
-          "update_link": "https://raw.githubusercontent.com/xmfbit/zotero-plugins/main/zotero-arxiv-updater/dist/zotero-arxiv-updater.xpi",
+          "update_link": "https://github.com/xmfbit/zotero-plugins/releases/download/arxiv-updater-v1.0.2/zotero-arxiv-updater.xpi",
+          "update_hash": "sha256:e6e0e34758857912c248a1d27adb58decfdc855106dc9c66d8af2f24942ada66",
+          "update_info_url": "https://github.com/xmfbit/zotero-plugins/releases/tag/arxiv-updater-v1.0.2",
           "applications": {
             "zotero": {
               "strict_min_version": "7.0",
