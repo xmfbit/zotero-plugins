@@ -4,7 +4,9 @@
       "updates": [
         {
           "version": "1.1.0",
-          "update_link": "https://raw.githubusercontent.com/xmfbit/zotero-plugins/main/zotero-alphaxiv-summary/dist/zotero-alphaxiv-summary.xpi",
+          "update_link": "https://github.com/xmfbit/zotero-plugins/releases/download/alphaxiv-v1.1.0/zotero-alphaxiv-summary.xpi",
+          "update_hash": "sha256:6060eeb4c1fe1e61be26180478009ae153f40148f584381939ddc3307e2363d9",
+          "update_info_url": "https://github.com/xmfbit/zotero-plugins/releases/tag/alphaxiv-v1.1.0",
           "applications": {
             "zotero": {
               "strict_min_version": "7.0",
