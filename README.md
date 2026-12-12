@@ -1,6 +1,6 @@
 # Zotero Plugins Collection
 
-专门存放自研 Zotero 7 / 8 / 10 原生插件的目录，已接入 GitHub Actions CI 与 Release 自动发布流水线（支持 Zotero 内置检查更新 / 自动更新）。
+专门存放自研 Zotero 7 / 8 / 10 原生插件的仓库，已接入 GitHub Actions 全自动构建、发布与 Zotero 自动更新（`.xpi` 仅通过 GitHub Releases 分发，不再提交进 Git 历史）。
 
 ## 插件清单
 
@@ -11,14 +11,19 @@
 
 ## 安装与自动更新
 
-- 推荐从 [GitHub Releases](https://github.com/xmfbit/zotero-plugins/releases) 下载对应插件的 `.xpi` 文件（或使用各目录下的 `dist/*.xpi`）。
+- 前往 [GitHub Releases](https://github.com/xmfbit/zotero-plugins/releases) 下载对应插件的 `.xpi` 安装包。
 - 在 Zotero 中打开 **工具（Tools）→ 插件（Plugins）→ 右上角齿轮图标 → Install Plugin From File...** 安装 `.xpi`。
-- 两个插件均配置了指向本仓库 `updates.json` 的 `update_url`（由 GitHub Actions 在发布 Release 时自动写入 `update_link` 和 `sha256` `update_hash`），可在 Zotero 插件面板中开启自动更新或手动检查更新。
+- 两个插件均配置了指向本仓库 `updates.json` 的 `update_url`（由 GitHub Actions 在发布 Release 时自动写入 `update_link` 与 `sha256` `update_hash`），可在 Zotero 插件面板开启自动更新或手动检查更新。
 
-## 发布新版本流程（GitHub Actions）
+## 一键发布新版本流程
 
-1. 修改对应插件目录下的 `manifest.json` 中的 `version`（例如改为 `"1.1.1"`），提交并推送到 `main`。
-2. 推送对应格式的 tag（或到 GitHub **Actions → Release Zotero Plugin** 手动触发）：
-   - `zotero-alphaxiv-summary`: `git tag alphaxiv-v1.1.1 && git push origin alphaxiv-v1.1.1`
-   - `zotero-arxiv-updater`: `git tag arxiv-updater-v1.0.3 && git push origin arxiv-updater-v1.0.3`
-3. GitHub Actions 会自动运行单测与打包、创建 GitHub Release 并上传 `.xpi`，随后计算 `sha256` 校验和并自动更新对应插件的 `updates.json` 提交回 `main`。
+改完代码准备发版时，只需 **1 步**：
+
+1. 把对应插件目录下 `manifest.json` 中的 `version` 往上递增一位（例如 `"1.1.0"` → `"1.1.1"`），然后直接 `git push origin main`。
+
+GitHub Actions 检测到 `manifest.json` 变更且对应版本 tag 尚不存在时，会自动：
+- 在云端运行校验与单测并打包 `.xpi`
+- 自动创建 tag 与 GitHub Release 并上传 `.xpi`
+- 计算 `sha256` 校验和并自动更新该插件的 `updates.json` 提交回 `main`（带 `[skip ci]`）
+
+（若需对已发布的版本重新打包上传，可到 GitHub **Actions → Release Zotero Plugin → Run workflow** 手动触发。）
