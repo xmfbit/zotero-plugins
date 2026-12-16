@@ -1,0 +1,40 @@
+<vbox id="venue-tagger-prefpane-root" flex="1"
+  xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+  xmlns:html="http://www.w3.org/1999/xhtml">
+
+  <html:h2 data-l10n-id="venue-tagger-pref-title" style="margin-top: 0;">会议/期刊自动标记设置 (Venue Tagger)</html:h2>
+
+  <groupbox>
+    <label><html:h3 data-l10n-id="venue-tagger-pref-section-auto" style="margin: 4px 0;">自动识别与定期复查</html:h3></label>
+    <checkbox id="venue-tagger-auto-check" data-l10n-id="venue-tagger-pref-auto-check" />
+    <checkbox id="venue-tagger-auto-recheck" data-l10n-id="venue-tagger-pref-auto-recheck" />
+    <hbox align="center" style="margin-top: 6px; margin-left: 22px; gap: 8px;">
+      <label control="venue-tagger-recheck-days" data-l10n-id="venue-tagger-pref-recheck-days" />
+      <html:input id="venue-tagger-recheck-days" type="number" min="1" max="90" style="width: 72px;" />
+    </hbox>
+  </groupbox>
+
+  <groupbox style="margin-top: 10px;">
+    <label><html:h3 data-l10n-id="venue-tagger-pref-section-output" style="margin: 4px 0;">标记写入方式</html:h3></label>
+    <checkbox id="venue-tagger-write-tags" data-l10n-id="venue-tagger-pref-write-tags" />
+    <checkbox id="venue-tagger-write-extra" data-l10n-id="venue-tagger-pref-write-extra" />
+    <checkbox id="venue-tagger-include-year" data-l10n-id="venue-tagger-pref-include-year" />
+    <checkbox id="venue-tagger-backfill-pub" data-l10n-id="venue-tagger-pref-backfill-pub" />
+    <html:p data-l10n-id="venue-tagger-pref-column-hint" style="margin: 6px 0 0; opacity: 0.75; font-size: 0.9em;">提示：主列表表头右键即可开启或排序「会议/期刊」列；当预印本后续中稿正式会议/期刊时，会自动替换为正式标记。</html:p>
+  </groupbox>
+
+  <groupbox style="margin-top: 10px;">
+    <label><html:h3 data-l10n-id="venue-tagger-pref-section-api" style="margin: 4px 0;">数据源可选配置</html:h3></label>
+    <hbox align="center" style="gap: 8px; margin-top: 4px;">
+      <label control="venue-tagger-s2-key" data-l10n-id="venue-tagger-pref-s2-key" style="min-width: 145px;" />
+      <html:input id="venue-tagger-s2-key" type="password" autocomplete="off" style="flex: 1;" placeholder="可选（默认优先使用免 Key 的 arXiv / OpenAlex / Crossref）" />
+    </hbox>
+  </groupbox>
+
+  <groupbox style="margin-top: 10px;">
+    <label><html:h3 data-l10n-id="venue-tagger-pref-section-actions" style="margin: 4px 0;">手动批量操作</html:h3></label>
+    <hbox align="center" style="margin-top: 4px;">
+      <button id="venue-tagger-check-all-now" data-l10n-id="venue-tagger-pref-check-all-now" />
+    </hbox>
+  </groupbox>
+</vbox>

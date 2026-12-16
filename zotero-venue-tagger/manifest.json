@@ -1,0 +1,20 @@
+{
+  "manifest_version": 2,
+  "name": "Venue Tagger",
+  "version": "1.0.0",
+  "description": "Automatically detects published conferences and journals for papers in Zotero (via arXiv, OpenAlex, Crossref, and Semantic Scholar), labels them with concise tags/Extra/custom column, and periodically upgrades arXiv preprints upon acceptance.",
+  "author": "xmfbit",
+  "homepage_url": "https://github.com/xmfbit/zotero-plugins/tree/main/zotero-venue-tagger",
+  "icons": {
+    "48": "icons/icon.svg",
+    "96": "icons/icon.svg"
+  },
+  "applications": {
+    "zotero": {
+      "id": "venue-tagger@local",
+      "update_url": "https://raw.githubusercontent.com/xmfbit/zotero-plugins/main/zotero-venue-tagger/updates.json",
+      "strict_min_version": "7.0",
+      "strict_max_version": "11.*"
+    }
+  }
+}
