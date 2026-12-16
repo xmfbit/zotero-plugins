@@ -5,6 +5,8 @@
         {
           "version": "1.0.0",
           "update_link": "https://github.com/xmfbit/zotero-plugins/releases/download/venue-tagger-v1.0.0/zotero-venue-tagger.xpi",
+          "update_hash": "sha256:e9e0d7fd708b168cd5a8f21523d996993da63dd6c71d9efd302ac18b0d42cc5e",
+          "update_info_url": "https://github.com/xmfbit/zotero-plugins/releases/tag/venue-tagger-v1.0.0",
           "applications": {
             "zotero": {
               "strict_min_version": "7.0",
