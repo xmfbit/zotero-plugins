@@ -5,6 +5,7 @@
         {
           "version": "1.0.2",
           "update_link": "https://github.com/xmfbit/zotero-plugins/releases/download/paper-translator-v1.0.2/zotero-paper-translator.xpi",
+          "update_hash": "sha256:aca0e17ddce2f3ccfdbedf00f3dca437972bb08111825a4a663a38d20eaff920",
           "update_info_url": "https://github.com/xmfbit/zotero-plugins/releases/tag/paper-translator-v1.0.2",
           "applications": {
             "zotero": {
