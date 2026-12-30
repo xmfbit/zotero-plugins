@@ -1,0 +1,40 @@
+paper-translator-menu-translate-mono =
+    .label = 翻译为中文 PDF（保持原版式）
+paper-translator-menu-translate-dual =
+    .label = 翻译为中英双语对照 PDF
+paper-translator-menu-check-env =
+    .label = 检查 Paper PDF Translator 环境
+
+paper-translator-pref-title = Paper PDF Translator 设置
+paper-translator-pref-section-llm = 大模型接口配置（OpenAI 兼容）
+paper-translator-pref-provider = 翻译模型厂商：
+paper-translator-pref-provider-gemini = Gemini（元素系列 · Gemini 4）
+paper-translator-pref-provider-openai = OpenAI（默认 · GPT-6 系列）
+paper-translator-pref-gemini-heading = Gemini (Gemini 4 元素系列)
+paper-translator-pref-openai-heading = OpenAI (GPT-6+)
+paper-translator-pref-api-key = API Key：
+paper-translator-pref-model = 模型：
+paper-translator-pref-base-url = Base URL：
+paper-translator-pref-llm-hint = 若此处的 API Key 留空，将自动复用 alphaXiv AI Summary 插件中已配置的同厂商 API Key（Gemini 会自动适配为 /v1beta/openai 端点）。
+
+paper-translator-pref-section-translation = 翻译与输出选项
+paper-translator-pref-output-mode = 默认输出模式：
+paper-translator-pref-mode-mono = 纯中文 PDF（默认，保持原版式与图表）
+paper-translator-pref-mode-dual = 中英双语对照 PDF
+paper-translator-pref-mode-both = 同时生成纯中文与双语两份 PDF
+paper-translator-pref-source-lang = 源语言代码：
+paper-translator-pref-target-lang = 目标语言代码：
+paper-translator-pref-qps = 并发速率限制（QPS）：
+paper-translator-pref-skip-existing =
+    .label = 跳过已存在中文译本（[ZH].pdf）的条目
+paper-translator-pref-skip-algorithms =
+    .label = 跳过算法伪代码与流程图内文字（保持原排版不翻译）
+paper-translator-pref-skip-references =
+    .label = 跳过参考文献（References）区域（保持原排版不翻译）
+
+paper-translator-pref-section-engine = 本地引擎（BabelDOC）
+paper-translator-pref-babeldoc-path = babeldoc 路径：
+paper-translator-pref-extra-args = 额外 CLI 参数：
+paper-translator-pref-engine-hint = 留空则自动探测 ~/.local/bin/babeldoc。首次使用前请先通过 uv tool install --python 3.12 BabelDOC 安装。
+paper-translator-pref-check-env =
+    .label = 检测引擎与配置

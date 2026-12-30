@@ -23,7 +23,7 @@ jobs:
           set -euo pipefail
           node --check scripts/update-updates-json.mjs
 
-          for dir in zotero-alphaxiv-summary zotero-arxiv-updater zotero-venue-tagger; do
+          for dir in zotero-alphaxiv-summary zotero-arxiv-updater zotero-venue-tagger zotero-paper-translator; do
             echo "=== Checking $dir ==="
             node --check "$dir/bootstrap.js"
             for f in "$dir"/src/*.js; do

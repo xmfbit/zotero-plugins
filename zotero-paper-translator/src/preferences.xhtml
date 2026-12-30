@@ -1,0 +1,114 @@
+<vbox id="paper-translator-prefpane-root" flex="1"
+  xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+  xmlns:html="http://www.w3.org/1999/xhtml">
+
+  <html:h2 data-l10n-id="paper-translator-pref-title" style="margin-top: 0;">Paper PDF Translator 设置</html:h2>
+
+  <groupbox>
+    <label><html:h3 data-l10n-id="paper-translator-pref-section-llm" style="margin: 4px 0;">大模型接口配置（OpenAI 兼容）</html:h3></label>
+    <hbox align="center" style="margin-top: 4px; margin-bottom: 8px; gap: 8px;">
+      <label control="paper-translator-provider" data-l10n-id="paper-translator-pref-provider" />
+      <html:select id="paper-translator-provider">
+        <html:option value="openai" data-l10n-id="paper-translator-pref-provider-openai">OpenAI（默认 · GPT-6 系列）</html:option>
+        <html:option value="gemini" data-l10n-id="paper-translator-pref-provider-gemini">Gemini（元素系列 · Gemini 4）</html:option>
+      </html:select>
+    </hbox>
+
+    <vbox style="gap: 8px; margin-top: 4px;">
+      <vbox style="padding: 8px; border: 1px solid rgba(128,128,128,0.25); border-radius: 6px; gap: 4px;">
+        <label><html:strong data-l10n-id="paper-translator-pref-openai-heading">OpenAI (GPT-6+)</html:strong></label>
+        <hbox align="center" style="gap: 8px;">
+          <label control="paper-translator-openai-key" data-l10n-id="paper-translator-pref-api-key" style="min-width: 72px;" />
+          <html:input id="paper-translator-openai-key" type="password" autocomplete="off" style="flex: 1;" placeholder="sk-...（留空则复用 alphaXiv Key）" />
+        </hbox>
+        <hbox align="center" style="gap: 8px;">
+          <label control="paper-translator-openai-model" data-l10n-id="paper-translator-pref-model" style="min-width: 72px;" />
+          <html:input id="paper-translator-openai-model" type="text" list="paper-translator-openai-models" style="flex: 1;" placeholder="gpt-6-luna" />
+        </hbox>
+        <hbox align="center" style="gap: 8px;">
+          <label control="paper-translator-openai-baseurl" data-l10n-id="paper-translator-pref-base-url" style="min-width: 72px;" />
+          <html:input id="paper-translator-openai-baseurl" type="text" style="flex: 1;" placeholder="https://api.openai.com/v1" />
+        </hbox>
+      </vbox>
+
+      <vbox style="padding: 8px; border: 1px solid rgba(128,128,128,0.25); border-radius: 6px; gap: 4px;">
+        <label><html:strong data-l10n-id="paper-translator-pref-gemini-heading">Gemini (Gemini 4 元素系列)</html:strong></label>
+        <hbox align="center" style="gap: 8px;">
+          <label control="paper-translator-gemini-key" data-l10n-id="paper-translator-pref-api-key" style="min-width: 72px;" />
+          <html:input id="paper-translator-gemini-key" type="password" autocomplete="off" style="flex: 1;" placeholder="AIza...（留空则复用 alphaXiv Key）" />
+        </hbox>
+        <hbox align="center" style="gap: 8px;">
+          <label control="paper-translator-gemini-model" data-l10n-id="paper-translator-pref-model" style="min-width: 72px;" />
+          <html:input id="paper-translator-gemini-model" type="text" list="paper-translator-gemini-models" style="flex: 1;" placeholder="gemini-4-neon" />
+        </hbox>
+        <hbox align="center" style="gap: 8px;">
+          <label control="paper-translator-gemini-baseurl" data-l10n-id="paper-translator-pref-base-url" style="min-width: 72px;" />
+          <html:input id="paper-translator-gemini-baseurl" type="text" style="flex: 1;" placeholder="https://generativelanguage.googleapis.com/v1beta/openai" />
+        </hbox>
+      </vbox>
+    </vbox>
+
+    <html:datalist id="paper-translator-openai-models">
+      <html:option value="gpt-6-luna" />
+      <html:option value="gpt-6-sol" />
+      <html:option value="gpt-6-astra" />
+      <html:option value="gpt-6.1-sol" />
+      <html:option value="gpt-6.1-terra" />
+      <html:option value="gpt-6.2-sol" />
+      <html:option value="gpt-6.2-astra" />
+      <html:option value="gpt-6.3-astra" />
+    </html:datalist>
+
+    <html:datalist id="paper-translator-gemini-models">
+      <html:option value="gemini-4-neon" />
+      <html:option value="gemini-4-carbon" />
+      <html:option value="gemini-4-helium" />
+      <html:option value="gemini-4-hydrogen" />
+      <html:option value="gemini-4-argon" />
+    </html:datalist>
+
+    <html:p data-l10n-id="paper-translator-pref-llm-hint" style="margin: 6px 0 0; opacity: 0.75; font-size: 0.9em;">若此处的 API Key 留空，将自动复用 alphaXiv AI Summary 插件中已配置的同厂商 API Key。</html:p>
+  </groupbox>
+
+  <groupbox style="margin-top: 10px;">
+    <label><html:h3 data-l10n-id="paper-translator-pref-section-translation" style="margin: 4px 0;">翻译与输出选项</html:h3></label>
+    <hbox align="center" style="margin-top: 4px; gap: 8px;">
+      <label control="paper-translator-output-mode" data-l10n-id="paper-translator-pref-output-mode" style="min-width: 112px;" />
+      <html:select id="paper-translator-output-mode">
+        <html:option value="mono" data-l10n-id="paper-translator-pref-mode-mono">纯中文 PDF（默认，保持原版式与图表）</html:option>
+        <html:option value="dual" data-l10n-id="paper-translator-pref-mode-dual">中英双语对照 PDF</html:option>
+        <html:option value="both" data-l10n-id="paper-translator-pref-mode-both">同时生成纯中文与双语两份 PDF</html:option>
+      </html:select>
+    </hbox>
+    <hbox align="center" style="margin-top: 6px; gap: 8px;">
+      <label control="paper-translator-source-lang" data-l10n-id="paper-translator-pref-source-lang" style="min-width: 112px;" />
+      <html:input id="paper-translator-source-lang" type="text" style="width: 80px;" placeholder="en" />
+      <label control="paper-translator-target-lang" data-l10n-id="paper-translator-pref-target-lang" style="margin-left: 12px;" />
+      <html:input id="paper-translator-target-lang" type="text" style="width: 80px;" placeholder="zh" />
+      <label control="paper-translator-qps" data-l10n-id="paper-translator-pref-qps" style="margin-left: 12px;" />
+      <html:input id="paper-translator-qps" type="number" min="1" max="32" style="width: 64px;" placeholder="4" />
+    </hbox>
+    <checkbox id="paper-translator-skip-existing" data-l10n-id="paper-translator-pref-skip-existing" style="margin-top: 6px;" />
+    <checkbox id="paper-translator-skip-algorithms" data-l10n-id="paper-translator-pref-skip-algorithms" style="margin-top: 2px;" />
+    <checkbox id="paper-translator-skip-references" data-l10n-id="paper-translator-pref-skip-references" style="margin-top: 2px;" />
+  </groupbox>
+
+  <groupbox style="margin-top: 10px;">
+    <label><html:h3 data-l10n-id="paper-translator-pref-section-engine" style="margin: 4px 0;">本地引擎（BabelDOC）</html:h3></label>
+    <vbox style="gap: 6px; margin-top: 4px;">
+      <hbox align="center" style="gap: 8px;">
+        <label control="paper-translator-babeldoc-path" data-l10n-id="paper-translator-pref-babeldoc-path" style="min-width: 112px;" />
+        <html:input id="paper-translator-babeldoc-path" type="text" style="flex: 1;" placeholder="留空自动检测（如 ~/.local/bin/babeldoc）" />
+      </hbox>
+      <hbox align="center" style="gap: 8px;">
+        <label control="paper-translator-extra-args" data-l10n-id="paper-translator-pref-extra-args" style="min-width: 112px;" />
+        <html:input id="paper-translator-extra-args" type="text" style="flex: 1;" placeholder="可选，如 --translate-table-text" />
+      </hbox>
+      <html:p data-l10n-id="paper-translator-pref-engine-hint" style="margin: 2px 0 0; opacity: 0.75; font-size: 0.9em;">留空则自动探测 ~/.local/bin/babeldoc。</html:p>
+      <hbox align="center" style="margin-top: 4px; gap: 10px;">
+        <button id="paper-translator-check-env" data-l10n-id="paper-translator-pref-check-env" />
+        <html:span id="paper-translator-env-status" style="font-size: 0.9em; opacity: 0.85;"></html:span>
+      </hbox>
+    </vbox>
+  </groupbox>
+</vbox>

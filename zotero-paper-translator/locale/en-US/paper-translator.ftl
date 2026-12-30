@@ -1,0 +1,40 @@
+paper-translator-menu-translate-mono =
+    .label = Translate to Chinese PDF (Preserve Layout)
+paper-translator-menu-translate-dual =
+    .label = Translate to Bilingual PDF (ZH-EN)
+paper-translator-menu-check-env =
+    .label = Check Paper PDF Translator Environment
+
+paper-translator-pref-title = Paper PDF Translator Settings
+paper-translator-pref-section-llm = LLM Configuration (OpenAI-Compatible)
+paper-translator-pref-provider = Provider:
+paper-translator-pref-provider-gemini = Gemini (Gemini 4 Element Series)
+paper-translator-pref-provider-openai = OpenAI (Default · GPT-6+)
+paper-translator-pref-gemini-heading = Gemini (Gemini 4)
+paper-translator-pref-openai-heading = OpenAI (GPT-6+)
+paper-translator-pref-api-key = API Key:
+paper-translator-pref-model = Model:
+paper-translator-pref-base-url = Base URL:
+paper-translator-pref-llm-hint = Leave API Key blank to automatically reuse the matching key configured in alphaXiv AI Summary (Gemini URLs are normalized to /v1beta/openai automatically).
+
+paper-translator-pref-section-translation = Translation & Output
+paper-translator-pref-output-mode = Default Output Mode:
+paper-translator-pref-mode-mono = Monolingual Chinese PDF (Default, layout-preserving)
+paper-translator-pref-mode-dual = Bilingual Side-by-Side PDF
+paper-translator-pref-mode-both = Generate both Monolingual and Bilingual PDFs
+paper-translator-pref-source-lang = Source Language:
+paper-translator-pref-target-lang = Target Language:
+paper-translator-pref-qps = Concurrency (QPS):
+paper-translator-pref-skip-existing =
+    .label = Skip items that already have a translated [ZH].pdf attachment
+paper-translator-pref-skip-algorithms =
+    .label = Skip algorithm pseudocode & in-figure diagram labels (preserve original layout)
+paper-translator-pref-skip-references =
+    .label = Skip References / Bibliography sections (preserve original layout)
+
+paper-translator-pref-section-engine = Local Engine (BabelDOC)
+paper-translator-pref-babeldoc-path = babeldoc Path:
+paper-translator-pref-extra-args = Extra CLI Args:
+paper-translator-pref-engine-hint = Leave path blank to auto-detect ~/.local/bin/babeldoc. Install via: uv tool install --python 3.12 BabelDOC.
+paper-translator-pref-check-env =
+    .label = Check Engine & Config

@@ -1,0 +1,20 @@
+{
+  "manifest_version": 2,
+  "name": "Paper PDF Translator",
+  "version": "1.0.2",
+  "description": "Layout-preserving full-paper PDF translator (English to Chinese) via local BabelDOC engine and Gemini / OpenAI APIs, keeping figures, formulas, tables, footnotes, and PDF annotations intact.",
+  "author": "xmfbit",
+  "homepage_url": "https://github.com/xmfbit/zotero-plugins/tree/main/zotero-paper-translator",
+  "icons": {
+    "48": "icons/icon.svg",
+    "96": "icons/icon.svg"
+  },
+  "applications": {
+    "zotero": {
+      "id": "paper-translator@local",
+      "update_url": "https://raw.githubusercontent.com/xmfbit/zotero-plugins/main/zotero-paper-translator/updates.json",
+      "strict_min_version": "7.0",
+      "strict_max_version": "11.*"
+    }
+  }
+}

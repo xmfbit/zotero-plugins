@@ -8,6 +8,7 @@ on:
       - "zotero-alphaxiv-summary/manifest.json"
       - "zotero-arxiv-updater/manifest.json"
       - "zotero-venue-tagger/manifest.json"
+      - "zotero-paper-translator/manifest.json"
   workflow_dispatch:
     inputs:
       plugin:
@@ -18,6 +19,7 @@ on:
           - zotero-alphaxiv-summary
           - zotero-arxiv-updater
           - zotero-venue-tagger
+          - zotero-paper-translator
       version:
         description: "Version without 'v' (optional, defaults to manifest.json version)"
         required: false
@@ -102,13 +104,16 @@ jobs:
               process_plugin "zotero-alphaxiv-summary" "alphaxiv-v" "zotero-alphaxiv-summary.xpi" "true" "$DISPATCH_VER"
             elif [ "$DISPATCH_PLUGIN" = "zotero-arxiv-updater" ]; then
               process_plugin "zotero-arxiv-updater" "arxiv-updater-v" "zotero-arxiv-updater.xpi" "true" "$DISPATCH_VER"
-            else
+            elif [ "$DISPATCH_PLUGIN" = "zotero-venue-tagger" ]; then
               process_plugin "zotero-venue-tagger" "venue-tagger-v" "zotero-venue-tagger.xpi" "true" "$DISPATCH_VER"
+            else
+              process_plugin "zotero-paper-translator" "paper-translator-v" "zotero-paper-translator.xpi" "true" "$DISPATCH_VER"
             fi
           else
             process_plugin "zotero-alphaxiv-summary" "alphaxiv-v" "zotero-alphaxiv-summary.xpi" "false" ""
             process_plugin "zotero-arxiv-updater" "arxiv-updater-v" "zotero-arxiv-updater.xpi" "false" ""
             process_plugin "zotero-venue-tagger" "venue-tagger-v" "zotero-venue-tagger.xpi" "false" ""
+            process_plugin "zotero-paper-translator" "paper-translator-v" "zotero-paper-translator.xpi" "false" ""
           fi
 
       - name: Update updates.json with Release links and SHA-256 hashes
@@ -131,10 +136,10 @@ jobs:
               --repo "${{ github.repository }}"
           done < /tmp/released.tsv
 
-          if ! git diff --quiet zotero-alphaxiv-summary/updates.json zotero-arxiv-updater/updates.json zotero-venue-tagger/updates.json; then
+          if ! git diff --quiet zotero-alphaxiv-summary/updates.json zotero-arxiv-updater/updates.json zotero-venue-tagger/updates.json zotero-paper-translator/updates.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add zotero-alphaxiv-summary/updates.json zotero-arxiv-updater/updates.json zotero-venue-tagger/updates.json
+            git add zotero-alphaxiv-summary/updates.json zotero-arxiv-updater/updates.json zotero-venue-tagger/updates.json zotero-paper-translator/updates.json
             git commit -m "chore(release): update updates.json [skip ci]"
             git pull --rebase origin main
             git push origin main

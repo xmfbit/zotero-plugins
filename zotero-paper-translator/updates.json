@@ -1,0 +1,19 @@
+{
+  "addons": {
+    "paper-translator@local": {
+      "updates": [
+        {
+          "version": "1.0.2",
+          "update_link": "https://github.com/xmfbit/zotero-plugins/releases/download/paper-translator-v1.0.2/zotero-paper-translator.xpi",
+          "update_info_url": "https://github.com/xmfbit/zotero-plugins/releases/tag/paper-translator-v1.0.2",
+          "applications": {
+            "zotero": {
+              "strict_min_version": "7.0",
+              "strict_max_version": "11.*"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
