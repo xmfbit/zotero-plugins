@@ -25,7 +25,7 @@
         </hbox>
         <hbox align="center" style="gap: 8px;">
           <label control="paper-chat-gemini-model" data-l10n-id="paper-chat-pref-model" style="min-width: 72px;" />
-          <html:input id="paper-chat-gemini-model" type="text" style="flex: 1;" placeholder="gemini-4-neon" />
+          <html:input id="paper-chat-gemini-model" type="text" list="paper-chat-gemini-models" style="flex: 1;" placeholder="gemini-4-neon" />
         </hbox>
         <hbox align="center" style="gap: 8px;">
           <label control="paper-chat-gemini-baseurl" data-l10n-id="paper-chat-pref-base-url" style="min-width: 72px;" />
@@ -41,7 +41,7 @@
         </hbox>
         <hbox align="center" style="gap: 8px;">
           <label control="paper-chat-openai-model" data-l10n-id="paper-chat-pref-model" style="min-width: 72px;" />
-          <html:input id="paper-chat-openai-model" type="text" style="flex: 1;" placeholder="gpt-6.2-astra" />
+          <html:input id="paper-chat-openai-model" type="text" list="paper-chat-openai-models" style="flex: 1;" placeholder="gpt-6.2-astra" />
         </hbox>
         <hbox align="center" style="gap: 8px;">
           <label control="paper-chat-openai-baseurl" data-l10n-id="paper-chat-pref-base-url" style="min-width: 72px;" />
@@ -57,7 +57,7 @@
         </hbox>
         <hbox align="center" style="gap: 8px;">
           <label control="paper-chat-claude-model" data-l10n-id="paper-chat-pref-model" style="min-width: 72px;" />
-          <html:input id="paper-chat-claude-model" type="text" style="flex: 1;" placeholder="claude-sonnet-4-20250514" />
+          <html:input id="paper-chat-claude-model" type="text" list="paper-chat-claude-models" style="flex: 1;" placeholder="claude-sonnet-5-6" />
         </hbox>
         <hbox align="center" style="gap: 8px;">
           <label control="paper-chat-claude-baseurl" data-l10n-id="paper-chat-pref-base-url" style="min-width: 72px;" />
@@ -65,8 +65,39 @@
         </hbox>
       </vbox>
     </vbox>
+    <html:datalist id="paper-chat-gemini-models">
+      <html:option value="gemini-4-carbon" />
+      <html:option value="gemini-4-neon" />
+      <html:option value="gemini-4-hydrogen" />
+      <html:option value="gemini-4-helium" />
+      <html:option value="gemini-3.8-flash" />
+      <html:option value="gemini-3.6-flash" />
+      <html:option value="gemini-3.5-flash-lite" />
+      <html:option value="gemini-3.1-pro-preview" />
+      <html:option value="gemini-2.5-flash-lite" />
+    </html:datalist>
+    <html:datalist id="paper-chat-openai-models">
+      <html:option value="gpt-6.3-astra" />
+      <html:option value="gpt-6.2-astra" />
+      <html:option value="gpt-6.2-sol" />
+      <html:option value="gpt-6.1-terra" />
+      <html:option value="gpt-6.1-sol" />
+      <html:option value="gpt-6-astra" />
+      <html:option value="gpt-6-sol" />
+      <html:option value="gpt-6-luna" />
+    </html:datalist>
+    <html:datalist id="paper-chat-claude-models">
+      <html:option value="claude-opus-5-6" />
+      <html:option value="claude-sonnet-5-6" />
+      <html:option value="claude-haiku-5-5" />
+      <html:option value="claude-fable-5-2" />
+      <html:option value="claude-opus-5-5" />
+      <html:option value="claude-sonnet-5-5" />
+      <html:option value="claude-sonnet-4-20250514" />
+    </html:datalist>
     <html:p id="paper-chat-import-status" style="margin: 6px 0 0; opacity: 0.8; font-size: 0.9em;"></html:p>
     <html:p data-l10n-id="paper-chat-pref-llm-hint" style="margin: 4px 0 0; opacity: 0.75; font-size: 0.9em;"></html:p>
+    <html:p style="margin: 2px 0 0; opacity: 0.75; font-size: 0.9em;">提示：模型也可直接在右侧聊天工具栏的下拉框中一键切换。</html:p>
   </groupbox>
 
   <groupbox style="margin-top: 10px;">

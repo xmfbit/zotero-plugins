@@ -342,6 +342,17 @@
       titleWrap.append(titleRow, paperTitleEl);
 
       const headerActions = this._createEl(doc, "div", "pc-header-actions");
+      const closeBtn = this._createEl(doc, "button", "pc-icon-btn", "×");
+      closeBtn.type = "button";
+      closeBtn.title = "关闭侧边栏";
+      headerActions.append(closeBtn);
+      header.append(titleWrap, headerActions);
+
+      // Toolbar: Model selector + quick actions
+      const toolbar = this._createEl(doc, "div", "pc-toolbar");
+      const modelSelect = this._createEl(doc, "select", "pc-model-select");
+      modelSelect.title = "切换大模型";
+      const toolbarActions = this._createEl(doc, "div", "pc-header-actions");
       const syncBtn = this._createEl(doc, "button", "pc-icon-btn", "同步QMD");
       syncBtn.type = "button";
       syncBtn.title = "同步 Zotero 论文到本机 QMD 索引";
@@ -350,11 +361,8 @@
       saveAllBtn.title = "将当前对话保存为 Zotero 子笔记";
       const clearBtn = this._createEl(doc, "button", "pc-icon-btn", "清空");
       clearBtn.type = "button";
-      const closeBtn = this._createEl(doc, "button", "pc-icon-btn", "×");
-      closeBtn.type = "button";
-      closeBtn.title = "关闭侧边栏";
-      headerActions.append(syncBtn, saveAllBtn, clearBtn, closeBtn);
-      header.append(titleWrap, headerActions);
+      toolbarActions.append(syncBtn, saveAllBtn, clearBtn);
+      toolbar.append(modelSelect, toolbarActions);
 
       // Quick prompt bar
       const quickBar = this._createEl(doc, "div", "pc-quick-bar");
@@ -403,7 +411,7 @@
       inputRow.append(textarea, sendRow);
 
       composer.append(quoteBanner, toggles, inputRow);
-      sidebar.append(header, quickBar, messagesEl, composer);
+      sidebar.append(header, toolbar, quickBar, messagesEl, composer);
 
       const parentBox = contextPane.parentElement;
       parentBox.insertBefore(resizer, contextPane.nextSibling);
@@ -415,6 +423,8 @@
         sidebar,
         widthBadge,
         paperTitleEl,
+        modelSelect,
+        syncBtn,
         quickBar,
         messagesEl,
         quoteBanner,
@@ -436,8 +446,21 @@
       };
       this._windowStates.set(win, state);
 
-      // Populate quick prompt chips
+      // Populate toolbar model selector & quick prompt chips
+      this._populateModelSelect(state);
       this._renderQuickPrompts(state);
+
+      modelSelect.addEventListener("change", () => {
+        const choice = PaperChatCore.decodeModelChoice(modelSelect.value);
+        if (!choice) return;
+        this.setPref("llmProvider", choice.provider);
+        this.setPref(`${choice.provider}Model`, choice.model);
+        this.refreshAllSidebarsModelSelect();
+        const hasKey = Boolean(String(this.getPref(`${choice.provider}ApiKey`, "") || "").trim());
+        state.statusEl.textContent = hasKey
+          ? `已切换模型：${choice.provider} / ${choice.model}`
+          : `已选 ${choice.provider} / ${choice.model}（未填该提供商 API Key）`;
+      });
 
       // Initialize saved width & open state
       const savedWidth = PaperChatCore.clampSidebarWidth(this.getPref("sidebarWidth", 420), win.innerWidth);
@@ -605,6 +628,53 @@
         const w = state.sidebar.getBoundingClientRect().width || Number(this.getPref("sidebarWidth", 420));
         this._updateSidebarTypography(state, w);
         this._renderQuickPrompts(state);
+      }
+    }
+
+    _populateModelSelect(state) {
+      if (!state?.modelSelect) return;
+      const doc = state.win.document;
+      const activeProvider = String(this.getPref("llmProvider", "gemini") || "gemini").toLowerCase();
+      const activeModel = String(
+        this.getPref(`${activeProvider}Model`, PaperChatCore.PROVIDER_DEFAULTS[activeProvider]?.model || "") || ""
+      ).trim();
+
+      const customModelsByProvider = {
+        gemini: this.getPref("geminiModel", ""),
+        openai: this.getPref("openaiModel", ""),
+        claude: this.getPref("claudeModel", ""),
+      };
+      const configuredProviders = {
+        gemini: Boolean(String(this.getPref("geminiApiKey", "") || "").trim()),
+        openai: Boolean(String(this.getPref("openaiApiKey", "") || "").trim()),
+        claude: Boolean(String(this.getPref("claudeApiKey", "") || "").trim()),
+      };
+
+      const groups = PaperChatCore.buildGroupedModelOptions(customModelsByProvider, configuredProviders);
+      state.modelSelect.replaceChildren();
+
+      for (const g of groups) {
+        const optgroup = this._createEl(doc, "optgroup");
+        optgroup.label = g.hasKey ? `${g.groupLabel} ✓` : g.groupLabel;
+        for (const m of g.models) {
+          const opt = this._createEl(doc, "option", "", m.label);
+          opt.value = m.value;
+          optgroup.appendChild(opt);
+        }
+        state.modelSelect.appendChild(optgroup);
+      }
+
+      const targetVal = PaperChatCore.encodeModelChoice(activeProvider, activeModel);
+      if (targetVal) {
+        state.modelSelect.value = targetVal;
+      }
+    }
+
+    refreshAllSidebarsModelSelect() {
+      for (const win of Zotero.getMainWindows()) {
+        const state = this._windowStates.get(win);
+        if (!state) continue;
+        this._populateModelSelect(state);
       }
     }
 
@@ -1218,7 +1288,14 @@
     }
 
     async syncQmdLibraryWithProgress(state) {
-      if (state) state.statusEl.textContent = "正在同步到 QMD...";
+      const startedAt = Date.now();
+      if (state) {
+        state.statusEl.textContent = "正在同步到 QMD...";
+        if (state.syncBtn) {
+          state.syncBtn.disabled = true;
+          state.syncBtn.textContent = "同步中...";
+        }
+      }
       const pw = new Zotero.ProgressWindow({ closeOnClick: true });
       pw.changeHeadline("Paper AI Chat — QMD 同步");
       const prog = new pw.ItemProgress(this.rootURI + "icons/icon.svg", "正在导出 Zotero 论文并更新 QMD 索引...");
@@ -1231,7 +1308,8 @@
             prog.setText(msg);
           },
         });
-        const doneMsg = `QMD 同步完成：共 ${res.total} 篇（更新 ${res.written}，跳过 ${res.skipped}）`;
+        const elapsedSec = ((Date.now() - startedAt) / 1000).toFixed(1);
+        const doneMsg = `QMD 同步完成 (${elapsedSec}s)：共 ${res.total} 篇（更新 ${res.written}，跳过 ${res.skipped}）`;
         if (state) state.statusEl.textContent = doneMsg;
         prog.setProgress(100);
         prog.setText(doneMsg);
@@ -1244,6 +1322,12 @@
         prog.setText(errMsg);
         pw.startCloseTimer(6000);
         Zotero.logError(err);
+      }
+      finally {
+        if (state?.syncBtn) {
+          state.syncBtn.disabled = false;
+          state.syncBtn.textContent = "同步QMD";
+        }
       }
     }
   }

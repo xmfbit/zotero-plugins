@@ -13,10 +13,95 @@
       baseUrl: "https://api.openai.com/v1",
     },
     claude: {
-      model: "claude-sonnet-4-20250514",
+      model: "claude-sonnet-5-6",
       baseUrl: "https://api.anthropic.com",
     },
   };
+
+  const PROVIDER_LABELS = {
+    gemini: "Google Gemini",
+    openai: "OpenAI",
+    claude: "Claude (Anthropic)",
+  };
+
+  const MODEL_CATALOG = {
+    gemini: [
+      { id: "gemini-4-carbon", label: "Gemini 4 Carbon（深度推理）" },
+      { id: "gemini-4-neon", label: "Gemini 4 Neon（默认 · 旗舰均衡）" },
+      { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen（快速推理）" },
+      { id: "gemini-4-helium", label: "Gemini 4 Helium（高速轻量）" },
+      { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash" },
+      { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash" },
+      { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite" },
+      { id: "gemini-3.1-pro-preview", label: "Gemini 3.1 Pro Preview" },
+      { id: "gemini-2.5-flash-lite", label: "Gemini 2.5 Flash-Lite" },
+    ],
+    openai: [
+      { id: "gpt-6.3-astra", label: "GPT-6.3 Astra（最新旗舰）" },
+      { id: "gpt-6.2-astra", label: "GPT-6.2 Astra（默认 · 强推理）" },
+      { id: "gpt-6.2-sol", label: "GPT-6.2 Sol（速度均衡）" },
+      { id: "gpt-6.1-terra", label: "GPT-6.1 Terra" },
+      { id: "gpt-6.1-sol", label: "GPT-6.1 Sol" },
+      { id: "gpt-6-astra", label: "GPT-6 Astra" },
+      { id: "gpt-6-sol", label: "GPT-6 Sol" },
+      { id: "gpt-6-luna", label: "GPT-6 Luna（高速高性价比）" },
+    ],
+    claude: [
+      { id: "claude-opus-5-6", label: "Claude Opus 5.6（旗舰推理）" },
+      { id: "claude-sonnet-5-6", label: "Claude Sonnet 5.6（默认 · 均衡）" },
+      { id: "claude-haiku-5-5", label: "Claude Haiku 5.5（极速轻量）" },
+      { id: "claude-fable-5-2", label: "Claude Fable 5.2（长程复杂推理）" },
+      { id: "claude-opus-5-5", label: "Claude Opus 5.5" },
+      { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5" },
+      { id: "claude-sonnet-4-20250514", label: "Claude Sonnet 4" },
+    ],
+  };
+
+  function encodeModelChoice(provider, model) {
+    const prov = String(provider || "").trim().toLowerCase();
+    const mod = String(model || "").trim();
+    if (!prov || !mod) return "";
+    return `${prov}::${mod}`;
+  }
+
+  function decodeModelChoice(value) {
+    const raw = String(value || "").trim();
+    const sep = raw.indexOf("::");
+    if (sep <= 0) return null;
+    const provider = raw.slice(0, sep).trim().toLowerCase();
+    const model = raw.slice(sep + 2).trim();
+    if (!provider || !model || !PROVIDER_DEFAULTS[provider]) return null;
+    return { provider, model };
+  }
+
+  function buildGroupedModelOptions(customModelsByProvider = {}, configuredProviders = {}) {
+    const providers = ["gemini", "openai", "claude"];
+    return providers.map((provider) => {
+      const presets = MODEL_CATALOG[provider] || [];
+      const seen = new Set(presets.map((m) => m.id));
+      const models = presets.map((m) => ({
+        value: encodeModelChoice(provider, m.id),
+        id: m.id,
+        label: m.label,
+        isCustom: false,
+      }));
+      const customId = String((customModelsByProvider && customModelsByProvider[provider]) || "").trim();
+      if (customId && !seen.has(customId)) {
+        models.unshift({
+          value: encodeModelChoice(provider, customId),
+          id: customId,
+          label: `${customId}（自定义）`,
+          isCustom: true,
+        });
+      }
+      return {
+        provider,
+        groupLabel: PROVIDER_LABELS[provider] || provider,
+        hasKey: Boolean(configuredProviders && configuredProviders[provider]),
+        models,
+      };
+    });
+  }
 
   const DEFAULT_PREFS = {
     llmProvider: "gemini",
@@ -379,10 +464,15 @@
   const PaperChatCore = {
     PREF_PREFIX,
     PROVIDER_DEFAULTS,
+    PROVIDER_LABELS,
+    MODEL_CATALOG,
     DEFAULT_PREFS,
     clamp,
     computeScaledFontSize,
     clampSidebarWidth,
+    encodeModelChoice,
+    decodeModelChoice,
+    buildGroupedModelOptions,
     buildSystemPrompt,
     buildPaperContextBlock,
     extractItemKeyFromQmdFile,

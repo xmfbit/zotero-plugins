@@ -11,7 +11,7 @@
       baseUrl: "https://api.openai.com/v1",
     },
     claude: {
-      model: "claude-sonnet-4-20250514",
+      model: "claude-sonnet-5-6",
       baseUrl: "https://api.anthropic.com",
     },
   };

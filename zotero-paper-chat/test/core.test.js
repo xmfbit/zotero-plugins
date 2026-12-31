@@ -179,9 +179,44 @@ function testLlmSseParsing() {
   assert.strictEqual(claudeDelta, "chunk");
 }
 
+function testModelCatalogAndHelpers() {
+  const { MODEL_CATALOG, encodeModelChoice, decodeModelChoice, buildGroupedModelOptions } = PaperChatCore;
+
+  assert.ok(MODEL_CATALOG.gemini.some((m) => m.id === "gemini-4-carbon"));
+  assert.ok(MODEL_CATALOG.gemini.some((m) => m.id === "gemini-4-neon"));
+  assert.ok(MODEL_CATALOG.gemini.some((m) => m.id === "gemini-3.8-flash"));
+  assert.ok(MODEL_CATALOG.openai.some((m) => m.id === "gpt-6.3-astra"));
+  assert.ok(MODEL_CATALOG.openai.some((m) => m.id === "gpt-6.2-sol"));
+  assert.ok(MODEL_CATALOG.openai.some((m) => m.id === "gpt-6-luna"));
+  assert.ok(MODEL_CATALOG.claude.some((m) => m.id === "claude-opus-5-6"));
+  assert.ok(MODEL_CATALOG.claude.some((m) => m.id === "claude-sonnet-5-6"));
+  assert.ok(MODEL_CATALOG.claude.some((m) => m.id === "claude-haiku-5-5"));
+
+  const encoded = encodeModelChoice("openai", "gpt-6.3-astra");
+  assert.strictEqual(encoded, "openai::gpt-6.3-astra");
+  assert.deepStrictEqual(decodeModelChoice(encoded), { provider: "openai", model: "gpt-6.3-astra" });
+  assert.strictEqual(decodeModelChoice("invalid-no-sep"), null);
+  assert.strictEqual(decodeModelChoice("unknown::model"), null);
+
+  const groups = buildGroupedModelOptions(
+    { openai: "my-local-qwen", gemini: "gemini-4-neon" },
+    { gemini: true, openai: false, claude: true }
+  );
+  assert.strictEqual(groups.length, 3);
+  assert.strictEqual(groups[0].provider, "gemini");
+  assert.strictEqual(groups[0].hasKey, true);
+  assert.strictEqual(groups[0].models.filter((m) => m.id === "gemini-4-neon").length, 1);
+
+  assert.strictEqual(groups[1].provider, "openai");
+  assert.strictEqual(groups[1].hasKey, false);
+  assert.strictEqual(groups[1].models[0].id, "my-local-qwen");
+  assert.strictEqual(groups[1].models[0].isCustom, true);
+}
+
 testKatexAndMarkdown();
 testTypographyAndSizing();
 testPaperContextAndQmd();
 testLlmSseParsing();
+testModelCatalogAndHelpers();
 
 console.log("All zotero-paper-chat tests passed!");

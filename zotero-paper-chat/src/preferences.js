@@ -56,6 +56,9 @@
         if (prefKey === "fontZoom") {
           Zotero.PaperChat?.refreshAllSidebarsTypography?.();
         }
+        else if (prefKey === "llmProvider") {
+          Zotero.PaperChat?.refreshAllSidebarsModelSelect?.();
+        }
       });
     }
 
@@ -67,7 +70,7 @@
       ["paper-chat-openai-model", "openaiModel", "gpt-6.2-astra"],
       ["paper-chat-openai-baseurl", "openaiBaseUrl", "https://api.openai.com/v1"],
       ["paper-chat-claude-key", "claudeApiKey", ""],
-      ["paper-chat-claude-model", "claudeModel", "claude-sonnet-4-20250514"],
+      ["paper-chat-claude-model", "claudeModel", "claude-sonnet-5-6"],
       ["paper-chat-claude-baseurl", "claudeBaseUrl", "https://api.anthropic.com"],
       ["paper-chat-qmd-path", "qmdPath", ""],
       ["paper-chat-qmd-collection", "qmdCollection", "papers"],
@@ -88,6 +91,9 @@
       el.value = String(getPref(prefKey, defVal) ?? defVal);
       const saveVal = () => {
         setPref(prefKey, String(el.value || "").trim());
+        if (prefKey.endsWith("Model") || prefKey.endsWith("ApiKey")) {
+          Zotero.PaperChat?.refreshAllSidebarsModelSelect?.();
+        }
       };
       el.addEventListener("input", saveVal);
       el.addEventListener("change", saveVal);
@@ -100,6 +106,7 @@
         if (!Zotero.PaperChat?.importApiSettingsFromAlphaXiv) return;
         const count = Zotero.PaperChat.importApiSettingsFromAlphaXiv();
         reloadTextInputs();
+        Zotero.PaperChat?.refreshAllSidebarsModelSelect?.();
         if (importStatus) {
           importStatus.textContent = count > 0
             ? `已从 alphaXiv Summary 导入 ${count} 项配置。`
