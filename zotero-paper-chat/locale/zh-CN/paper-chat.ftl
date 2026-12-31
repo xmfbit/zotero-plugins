@@ -1,0 +1,45 @@
+paper-chat-menu-toggle =
+    .label = 打开 / 切换 Paper AI Chat 侧边栏
+paper-chat-menu-sync-qmd =
+    .label = 同步 Zotero 论文到 QMD 全库索引
+paper-chat-toolbar-button =
+    .tooltiptext = 打开 / 切换 Paper AI Chat 侧边栏 (Cmd/Ctrl+Shift+L)
+paper-chat-selection-ask = Ask AI
+
+paper-chat-pref-title = Paper AI Chat 设置
+paper-chat-pref-section-llm = 大模型接口配置
+paper-chat-pref-import-alphaxiv =
+    .label = 从 alphaXiv Summary 导入 API 配置
+paper-chat-pref-llm-provider = 默认提供商：
+paper-chat-pref-provider-gemini = Gemini（默认推荐 · gemini-4-neon）
+paper-chat-pref-provider-openai = OpenAI / 兼容接口（gpt-6.2-astra）
+paper-chat-pref-provider-claude = Claude（Anthropic）
+paper-chat-pref-gemini-heading = Gemini
+paper-chat-pref-openai-heading = OpenAI（及 DeepSeek / Ollama 等兼容接口）
+paper-chat-pref-claude-heading = Claude (Anthropic)
+paper-chat-pref-api-key = API Key：
+paper-chat-pref-model = 模型：
+paper-chat-pref-base-url = Base URL：
+paper-chat-pref-llm-hint = API Key 仅保存在本地 Zotero 配置中；点击下方按钮可直接复用 alphaXiv Summary 中已填写的配置。
+
+paper-chat-pref-section-ui = 侧边栏排版与语言
+paper-chat-pref-auto-scale-font =
+    .label = 侧边栏字号随宽度自动放缩（拖拽调整宽度时字体同步变化）
+paper-chat-pref-font-zoom = 字体缩放倍率：
+paper-chat-pref-language = 默认回答语言：
+paper-chat-pref-lang-zh = 中文（默认）
+paper-chat-pref-lang-en = English
+
+paper-chat-pref-section-qmd = QMD 全局论文检索（可选）
+paper-chat-pref-enable-qmd =
+    .label = 启用本机 QMD 跨论文检索
+paper-chat-pref-qmd-path = QMD 可执行路径：
+paper-chat-pref-qmd-collection = Collection 名称：
+paper-chat-pref-qmd-mode = 默认检索模式：
+paper-chat-pref-qmd-mode-search = search（BM25 关键词，毫秒级，推荐）
+paper-chat-pref-qmd-mode-query-fast = query --no-rerank（混合检索，跳过重排）
+paper-chat-pref-qmd-mode-query = query（混合检索 + Qwen3 重排，最准但较慢）
+paper-chat-pref-qmd-auto-embed =
+    .label = 同步索引后自动执行 qmd embed 更新向量（较耗时）
+paper-chat-pref-qmd-sync-now =
+    .label = 立即同步 Zotero 论文到 QMD

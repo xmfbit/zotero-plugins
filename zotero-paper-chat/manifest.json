@@ -1,0 +1,20 @@
+{
+  "manifest_version": 2,
+  "name": "Paper AI Chat",
+  "version": "1.0.0",
+  "description": "Resizable Zotero right-sidebar AI paper chat with offline KaTeX math rendering, width-proportional font scaling, multimodal PDF page vision, selection Q&A, and local QMD whole-library search.",
+  "author": "xmfbit",
+  "homepage_url": "https://github.com/xmfbit/zotero-plugins/tree/main/zotero-paper-chat",
+  "icons": {
+    "48": "icons/icon.svg",
+    "96": "icons/icon.svg"
+  },
+  "applications": {
+    "zotero": {
+      "id": "paper-chat@local",
+      "update_url": "https://raw.githubusercontent.com/xmfbit/zotero-plugins/main/zotero-paper-chat/updates.json",
+      "strict_min_version": "7.0",
+      "strict_max_version": "11.*"
+    }
+  }
+}

@@ -1,0 +1,45 @@
+paper-chat-menu-toggle =
+    .label = Toggle Paper AI Chat Sidebar
+paper-chat-menu-sync-qmd =
+    .label = Sync Zotero Library to QMD Index
+paper-chat-toolbar-button =
+    .tooltiptext = Toggle Paper AI Chat Sidebar (Cmd/Ctrl+Shift+L)
+paper-chat-selection-ask = Ask AI
+
+paper-chat-pref-title = Paper AI Chat Settings
+paper-chat-pref-section-llm = LLM Provider Configuration
+paper-chat-pref-import-alphaxiv =
+    .label = Import API Settings from alphaXiv Summary
+paper-chat-pref-llm-provider = Active Provider:
+paper-chat-pref-provider-gemini = Gemini (Recommended · gemini-4-neon)
+paper-chat-pref-provider-openai = OpenAI / Compatible (gpt-6.2-astra)
+paper-chat-pref-provider-claude = Claude (Anthropic)
+paper-chat-pref-gemini-heading = Gemini
+paper-chat-pref-openai-heading = OpenAI (or Compatible Endpoints)
+paper-chat-pref-claude-heading = Claude (Anthropic)
+paper-chat-pref-api-key = API Key:
+paper-chat-pref-model = Model:
+paper-chat-pref-base-url = Base URL:
+paper-chat-pref-llm-hint = API keys are stored only in local Zotero prefs. You can import existing keys from alphaXiv Summary.
+
+paper-chat-pref-section-ui = Sidebar Typography & Language
+paper-chat-pref-auto-scale-font =
+    .label = Scale font size automatically with sidebar width
+paper-chat-pref-font-zoom = Font Zoom:
+paper-chat-pref-language = Response Language:
+paper-chat-pref-lang-zh = Chinese (zh-CN)
+paper-chat-pref-lang-en = English
+
+paper-chat-pref-section-qmd = QMD Whole-Library Search (Optional)
+paper-chat-pref-enable-qmd =
+    .label = Enable local QMD cross-paper search
+paper-chat-pref-qmd-path = QMD Binary Path:
+paper-chat-pref-qmd-collection = Collection Name:
+paper-chat-pref-qmd-mode = Default Search Mode:
+paper-chat-pref-qmd-mode-search = search (BM25 keyword, instant, recommended)
+paper-chat-pref-qmd-mode-query-fast = query --no-rerank (hybrid without rerank)
+paper-chat-pref-qmd-mode-query = query (hybrid + Qwen3 rerank, slower)
+paper-chat-pref-qmd-auto-embed =
+    .label = Run qmd embed after sync to refresh vectors
+paper-chat-pref-qmd-sync-now =
+    .label = Sync Zotero Papers to QMD Now

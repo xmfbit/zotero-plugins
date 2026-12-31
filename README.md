@@ -10,12 +10,13 @@
 | `zotero-alphaxiv-summary/` | **alphaXiv AI Summary** | 优先从 alphaXiv 获取结构化 AI 总结（含配图与 KaTeX 公式）；若未收录或为本地非 arXiv PDF，支持配置 Gemini / OpenAI / Claude API Key 静默生成带高清配图与公式的深度导读 | `zotero-alphaxiv-summary/updates.json` |
 | `zotero-venue-tagger/` | **Venue Tagger** | 通过 arXiv / OpenAlex / Crossref / Semantic Scholar 自动识别论文发表的会议/期刊，在主列表新增「会议/期刊」列并同步写入标签与 Extra，每隔 7 天静默复查 `arXiv`/`Unknown` 论文并在中稿后自动升级 | `zotero-venue-tagger/updates.json` |
 | `zotero-paper-translator/` | **Paper PDF Translator** | 调用本地 BabelDOC 引擎与 Gemini / OpenAI 大模型，在不破坏原 PDF 图表、公式、表格与脚注的前提下生成纯中文或双语对照 PDF 并作为独立子附件挂回 | `zotero-paper-translator/updates.json` |
+| `zotero-paper-chat/` | **Paper AI Chat** | 可拖拽调宽且字体随宽度缩放的右侧边栏 AI 论文阅读助手：离线 KaTeX 全格式公式渲染、流式多模态（含当前页图像与划词提问）、页码/条目点击跳转与本机 QMD 全局检索 | `zotero-paper-chat/updates.json` |
 
 ## 安装与自动更新
 
 - 前往 [GitHub Releases](https://github.com/xmfbit/zotero-plugins/releases) 下载对应插件的 `.xpi` 安装包。
 - 在 Zotero 中打开 **工具（Tools）→ 插件（Plugins）→ 右上角齿轮图标 → Install Plugin From File...** 安装 `.xpi`。
-- 三个插件均配置了指向本仓库 `updates.json` 的 `update_url`（由 GitHub Actions 在发布 Release 时自动写入 `update_link` 与 `sha256` `update_hash`），可在 Zotero 插件面板开启自动更新或手动检查更新。
+- 各插件均配置了指向本仓库 `updates.json` 的 `update_url`（由 GitHub Actions 在发布 Release 时自动写入 `update_link` 与 `sha256` `update_hash`），可在 Zotero 插件面板开启自动更新或手动检查更新。
 
 ## 一键发布新版本流程
 

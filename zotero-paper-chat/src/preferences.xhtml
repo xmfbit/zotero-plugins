@@ -1,0 +1,118 @@
+<vbox id="paper-chat-prefpane-root" flex="1"
+  xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+  xmlns:html="http://www.w3.org/1999/xhtml">
+
+  <html:h2 data-l10n-id="paper-chat-pref-title" style="margin-top: 0;">Paper AI Chat 设置</html:h2>
+
+  <groupbox>
+    <label><html:h3 data-l10n-id="paper-chat-pref-section-llm" style="margin: 4px 0;">大模型接口配置</html:h3></label>
+    <hbox align="center" style="margin: 4px 0 8px; gap: 8px;">
+      <label control="paper-chat-llm-provider" data-l10n-id="paper-chat-pref-llm-provider" />
+      <html:select id="paper-chat-llm-provider">
+        <html:option value="gemini" data-l10n-id="paper-chat-pref-provider-gemini">Gemini（默认推荐 · gemini-4-neon）</html:option>
+        <html:option value="openai" data-l10n-id="paper-chat-pref-provider-openai">OpenAI / 兼容接口（gpt-6.2-astra）</html:option>
+        <html:option value="claude" data-l10n-id="paper-chat-pref-provider-claude">Claude（Anthropic）</html:option>
+      </html:select>
+      <button id="paper-chat-import-alphaxiv" data-l10n-id="paper-chat-pref-import-alphaxiv" />
+    </hbox>
+
+    <vbox style="gap: 8px;">
+      <vbox style="padding: 8px; border: 1px solid rgba(128,128,128,0.25); border-radius: 6px; gap: 4px;">
+        <label><html:strong data-l10n-id="paper-chat-pref-gemini-heading">Gemini</html:strong></label>
+        <hbox align="center" style="gap: 8px;">
+          <label control="paper-chat-gemini-key" data-l10n-id="paper-chat-pref-api-key" style="min-width: 72px;" />
+          <html:input id="paper-chat-gemini-key" type="password" autocomplete="off" style="flex: 1;" placeholder="AIza..." />
+        </hbox>
+        <hbox align="center" style="gap: 8px;">
+          <label control="paper-chat-gemini-model" data-l10n-id="paper-chat-pref-model" style="min-width: 72px;" />
+          <html:input id="paper-chat-gemini-model" type="text" style="flex: 1;" placeholder="gemini-4-neon" />
+        </hbox>
+        <hbox align="center" style="gap: 8px;">
+          <label control="paper-chat-gemini-baseurl" data-l10n-id="paper-chat-pref-base-url" style="min-width: 72px;" />
+          <html:input id="paper-chat-gemini-baseurl" type="text" style="flex: 1;" placeholder="https://generativelanguage.googleapis.com" />
+        </hbox>
+      </vbox>
+
+      <vbox style="padding: 8px; border: 1px solid rgba(128,128,128,0.25); border-radius: 6px; gap: 4px;">
+        <label><html:strong data-l10n-id="paper-chat-pref-openai-heading">OpenAI（及兼容接口）</html:strong></label>
+        <hbox align="center" style="gap: 8px;">
+          <label control="paper-chat-openai-key" data-l10n-id="paper-chat-pref-api-key" style="min-width: 72px;" />
+          <html:input id="paper-chat-openai-key" type="password" autocomplete="off" style="flex: 1;" placeholder="sk-..." />
+        </hbox>
+        <hbox align="center" style="gap: 8px;">
+          <label control="paper-chat-openai-model" data-l10n-id="paper-chat-pref-model" style="min-width: 72px;" />
+          <html:input id="paper-chat-openai-model" type="text" style="flex: 1;" placeholder="gpt-6.2-astra" />
+        </hbox>
+        <hbox align="center" style="gap: 8px;">
+          <label control="paper-chat-openai-baseurl" data-l10n-id="paper-chat-pref-base-url" style="min-width: 72px;" />
+          <html:input id="paper-chat-openai-baseurl" type="text" style="flex: 1;" placeholder="https://api.openai.com/v1" />
+        </hbox>
+      </vbox>
+
+      <vbox style="padding: 8px; border: 1px solid rgba(128,128,128,0.25); border-radius: 6px; gap: 4px;">
+        <label><html:strong data-l10n-id="paper-chat-pref-claude-heading">Claude (Anthropic)</html:strong></label>
+        <hbox align="center" style="gap: 8px;">
+          <label control="paper-chat-claude-key" data-l10n-id="paper-chat-pref-api-key" style="min-width: 72px;" />
+          <html:input id="paper-chat-claude-key" type="password" autocomplete="off" style="flex: 1;" placeholder="sk-ant-..." />
+        </hbox>
+        <hbox align="center" style="gap: 8px;">
+          <label control="paper-chat-claude-model" data-l10n-id="paper-chat-pref-model" style="min-width: 72px;" />
+          <html:input id="paper-chat-claude-model" type="text" style="flex: 1;" placeholder="claude-sonnet-4-20250514" />
+        </hbox>
+        <hbox align="center" style="gap: 8px;">
+          <label control="paper-chat-claude-baseurl" data-l10n-id="paper-chat-pref-base-url" style="min-width: 72px;" />
+          <html:input id="paper-chat-claude-baseurl" type="text" style="flex: 1;" placeholder="https://api.anthropic.com" />
+        </hbox>
+      </vbox>
+    </vbox>
+    <html:p id="paper-chat-import-status" style="margin: 6px 0 0; opacity: 0.8; font-size: 0.9em;"></html:p>
+    <html:p data-l10n-id="paper-chat-pref-llm-hint" style="margin: 4px 0 0; opacity: 0.75; font-size: 0.9em;"></html:p>
+  </groupbox>
+
+  <groupbox style="margin-top: 10px;">
+    <label><html:h3 data-l10n-id="paper-chat-pref-section-ui" style="margin: 4px 0;">侧边栏排版与语言</html:h3></label>
+    <checkbox id="paper-chat-auto-scale-font" data-l10n-id="paper-chat-pref-auto-scale-font" />
+    <hbox align="center" style="margin-top: 6px; gap: 10px;">
+      <label control="paper-chat-font-zoom" data-l10n-id="paper-chat-pref-font-zoom" />
+      <html:select id="paper-chat-font-zoom">
+        <html:option value="0.85">0.85x</html:option>
+        <html:option value="1.0">1.0x</html:option>
+        <html:option value="1.15">1.15x</html:option>
+        <html:option value="1.3">1.3x</html:option>
+      </html:select>
+      <label control="paper-chat-language" data-l10n-id="paper-chat-pref-language" style="margin-left: 12px;" />
+      <html:select id="paper-chat-language">
+        <html:option value="zh" data-l10n-id="paper-chat-pref-lang-zh">中文（默认）</html:option>
+        <html:option value="en" data-l10n-id="paper-chat-pref-lang-en">English</html:option>
+      </html:select>
+    </hbox>
+  </groupbox>
+
+  <groupbox style="margin-top: 10px;">
+    <label><html:h3 data-l10n-id="paper-chat-pref-section-qmd" style="margin: 4px 0;">QMD 全局论文检索（可选）</html:h3></label>
+    <checkbox id="paper-chat-enable-qmd" data-l10n-id="paper-chat-pref-enable-qmd" />
+    <vbox style="gap: 6px; margin-top: 6px;">
+      <hbox align="center" style="gap: 8px;">
+        <label control="paper-chat-qmd-path" data-l10n-id="paper-chat-pref-qmd-path" style="min-width: 110px;" />
+        <html:input id="paper-chat-qmd-path" type="text" style="flex: 1;" placeholder="留空自动检测 (~/.nvm/versions/node/.../bin/qmd)" />
+      </hbox>
+      <hbox align="center" style="gap: 8px;">
+        <label control="paper-chat-qmd-collection" data-l10n-id="paper-chat-pref-qmd-collection" style="min-width: 110px;" />
+        <html:input id="paper-chat-qmd-collection" type="text" style="flex: 1;" placeholder="papers" />
+      </hbox>
+      <hbox align="center" style="gap: 8px;">
+        <label control="paper-chat-qmd-mode" data-l10n-id="paper-chat-pref-qmd-mode" style="min-width: 110px;" />
+        <html:select id="paper-chat-qmd-mode" style="flex: 1;">
+          <html:option value="search" data-l10n-id="paper-chat-pref-qmd-mode-search">search（BM25 关键词，毫秒级，推荐）</html:option>
+          <html:option value="query-fast" data-l10n-id="paper-chat-pref-qmd-mode-query-fast">query --no-rerank（混合检索，跳过重排）</html:option>
+          <html:option value="query" data-l10n-id="paper-chat-pref-qmd-mode-query">query（混合检索 + Qwen3 重排，最准但较慢）</html:option>
+        </html:select>
+      </hbox>
+    </vbox>
+    <checkbox id="paper-chat-qmd-auto-embed" data-l10n-id="paper-chat-pref-qmd-auto-embed" style="margin-top: 6px;" />
+    <hbox align="center" style="margin-top: 6px; gap: 10px;">
+      <button id="paper-chat-qmd-sync-now" data-l10n-id="paper-chat-pref-qmd-sync-now" />
+      <html:span id="paper-chat-qmd-status" style="opacity: 0.8; font-size: 0.9em;"></html:span>
+    </hbox>
+  </groupbox>
+</vbox>

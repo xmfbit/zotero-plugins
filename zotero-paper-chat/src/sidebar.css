@@ -1,0 +1,553 @@
+/* Scoped styles for Paper AI Chat sidebar & drag resizer */
+
+#paper-chat-resizer {
+  width: 6px;
+  min-width: 6px;
+  cursor: col-resize;
+  background: transparent;
+  position: relative;
+  z-index: 20;
+  flex-shrink: 0;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease;
+}
+
+#paper-chat-resizer::after {
+  content: "";
+  width: 2px;
+  height: 44px;
+  border-radius: 999px;
+  background: color-mix(in srgb, CanvasText 22%, transparent);
+  transition: background-color 0.15s ease, height 0.15s ease;
+}
+
+#paper-chat-resizer:hover,
+#paper-chat-resizer.pc-dragging {
+  background: color-mix(in srgb, AccentColor 14%, transparent);
+}
+
+#paper-chat-resizer:hover::after,
+#paper-chat-resizer.pc-dragging::after {
+  height: 72px;
+  background: AccentColor;
+}
+
+#paper-chat-sidebar {
+  --pc-font-size: 14px;
+  --pc-bg: Canvas;
+  --pc-fg: CanvasText;
+  --pc-border: color-mix(in srgb, CanvasText 14%, Canvas);
+  --pc-subtle-bg: color-mix(in srgb, CanvasText 5%, Canvas);
+  --pc-card-bg: color-mix(in srgb, CanvasText 3%, Canvas);
+  --pc-user-bg: color-mix(in srgb, AccentColor 14%, Canvas);
+  --pc-accent: AccentColor;
+
+  display: flex;
+  flex-direction: column;
+  width: 420px;
+  min-width: 280px;
+  height: 100%;
+  min-height: 0;
+  background: var(--pc-bg);
+  color: var(--pc-fg);
+  border-left: 1px solid var(--pc-border);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+  font-size: var(--pc-font-size);
+  line-height: 1.55;
+  box-sizing: border-box;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+#paper-chat-sidebar[hidden],
+#paper-chat-resizer[hidden] {
+  display: none !important;
+}
+
+#paper-chat-sidebar * {
+  box-sizing: border-box;
+}
+
+.pc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--pc-border);
+  background: var(--pc-subtle-bg);
+  flex-shrink: 0;
+}
+
+.pc-title-wrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.pc-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pc-brand {
+  font-weight: 700;
+  font-size: 0.96em;
+  white-space: nowrap;
+}
+
+.pc-width-badge {
+  font-size: 0.72em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, CanvasText 8%, transparent);
+  color: color-mix(in srgb, CanvasText 70%, Canvas);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pc-paper-title {
+  font-size: 0.8em;
+  color: color-mix(in srgb, CanvasText 68%, Canvas);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pc-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.pc-icon-btn {
+  border: 1px solid var(--pc-border);
+  background: var(--pc-bg);
+  color: var(--pc-fg);
+  border-radius: 6px;
+  padding: 3px 7px;
+  font-size: 0.8em;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.pc-icon-btn:hover {
+  background: color-mix(in srgb, CanvasText 9%, Canvas);
+}
+
+.pc-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--pc-border);
+  flex-shrink: 0;
+}
+
+.pc-chip-btn {
+  border: 1px solid var(--pc-border);
+  background: var(--pc-subtle-bg);
+  color: var(--pc-fg);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 0.82em;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pc-chip-btn:hover {
+  background: color-mix(in srgb, AccentColor 13%, Canvas);
+  border-color: color-mix(in srgb, AccentColor 40%, Canvas);
+}
+
+.pc-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  user-select: text;
+}
+
+.pc-empty-state {
+  margin: auto 0;
+  padding: 16px;
+  border: 1px dashed var(--pc-border);
+  border-radius: 10px;
+  color: color-mix(in srgb, CanvasText 74%, Canvas);
+  font-size: 0.92em;
+}
+
+.pc-empty-state p {
+  margin: 0 0 8px 0;
+}
+
+.pc-empty-state ul {
+  margin: 0;
+  padding-left: 1.3em;
+}
+
+.pc-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--pc-border);
+  background: var(--pc-card-bg);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.pc-msg-user {
+  background: var(--pc-user-bg);
+  border-color: color-mix(in srgb, AccentColor 28%, Canvas);
+}
+
+.pc-msg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78em;
+  color: color-mix(in srgb, CanvasText 65%, Canvas);
+}
+
+.pc-msg-role {
+  font-weight: 700;
+}
+
+.pc-msg-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.pc-mini-btn {
+  border: 1px solid var(--pc-border);
+  background: transparent;
+  color: inherit;
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 0.92em;
+  cursor: pointer;
+}
+
+.pc-mini-btn:hover {
+  background: color-mix(in srgb, CanvasText 9%, Canvas);
+}
+
+.pc-msg-body {
+  font-size: 1em;
+  line-height: 1.62;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  user-select: text;
+}
+
+.pc-msg-body > :first-child {
+  margin-top: 0;
+}
+
+.pc-msg-body > :last-child {
+  margin-bottom: 0;
+}
+
+.pc-msg-body p {
+  margin: 0.55em 0;
+}
+
+.pc-msg-body h1,
+.pc-msg-body h2,
+.pc-msg-body h3,
+.pc-msg-body h4,
+.pc-msg-body h5,
+.pc-msg-body h6 {
+  margin: 0.85em 0 0.4em;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.pc-msg-body h1 { font-size: 1.32em; }
+.pc-msg-body h2 { font-size: 1.2em; }
+.pc-msg-body h3 { font-size: 1.1em; }
+.pc-msg-body h4 { font-size: 1.02em; }
+
+.pc-msg-body ul,
+.pc-msg-body ol {
+  margin: 0.45em 0;
+  padding-left: 1.45em;
+}
+
+.pc-msg-body li + li {
+  margin-top: 0.25em;
+}
+
+.pc-msg-body blockquote {
+  margin: 0.55em 0;
+  padding: 0.2em 0.85em;
+  border-left: 3px solid color-mix(in srgb, AccentColor 60%, Canvas);
+  color: color-mix(in srgb, CanvasText 78%, Canvas);
+}
+
+.pc-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 0.6em 0;
+}
+
+.pc-msg-body table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.92em;
+}
+
+.pc-msg-body th,
+.pc-msg-body td {
+  border: 1px solid var(--pc-border);
+  padding: 4px 8px;
+}
+
+.pc-msg-body th {
+  background: var(--pc-subtle-bg);
+  font-weight: 600;
+}
+
+.pc-inline-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.9em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: color-mix(in srgb, CanvasText 8%, Canvas);
+}
+
+.pc-code-block {
+  margin: 0.6em 0;
+  border: 1px solid var(--pc-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: color-mix(in srgb, CanvasText 5%, Canvas);
+}
+
+.pc-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 8px;
+  font-size: 0.78em;
+  border-bottom: 1px solid var(--pc-border);
+  background: color-mix(in srgb, CanvasText 4%, Canvas);
+}
+
+.pc-copy-code,
+.pc-copy-tex {
+  border: 1px solid var(--pc-border);
+  background: var(--pc-bg);
+  color: var(--pc-fg);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+
+.pc-code-block pre {
+  margin: 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.88em;
+  line-height: 1.45;
+}
+
+/* KaTeX math layout & proportional font scaling */
+.pc-msg-body .katex {
+  font-size: 1.08em;
+}
+
+.pc-math-inline {
+  display: inline-block;
+  vertical-align: baseline;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.pc-math-block {
+  position: relative;
+  margin: 0.65em 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, CanvasText 4%, Canvas);
+  border: 1px solid color-mix(in srgb, CanvasText 10%, Canvas);
+}
+
+.pc-copy-tex {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-size: 0.72em;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  z-index: 2;
+}
+
+.pc-math-block:hover .pc-copy-tex {
+  opacity: 0.9;
+}
+
+.pc-math-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0;
+}
+
+.pc-math-scroll .katex-display {
+  margin: 0.25em 0;
+}
+
+.pc-page-ref,
+.pc-item-ref {
+  display: inline-block;
+  padding: 0 5px;
+  margin: 0 1px;
+  border-radius: 5px;
+  text-decoration: none;
+  font-size: 0.88em;
+  font-weight: 600;
+  background: color-mix(in srgb, AccentColor 14%, Canvas);
+  color: LinkText;
+  cursor: pointer;
+}
+
+.pc-page-ref:hover,
+.pc-item-ref:hover {
+  text-decoration: underline;
+  background: color-mix(in srgb, AccentColor 22%, Canvas);
+}
+
+.pc-composer {
+  flex-shrink: 0;
+  border-top: 1px solid var(--pc-border);
+  padding: 8px 12px 10px;
+  background: var(--pc-subtle-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.pc-quote-banner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-left: 3px solid AccentColor;
+  border-radius: 5px;
+  background: var(--pc-bg);
+  font-size: 0.84em;
+}
+
+.pc-quote-banner[hidden] {
+  display: none !important;
+}
+
+.pc-quote-text {
+  flex: 1;
+  min-width: 0;
+  max-height: 4.5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pc-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82em;
+}
+
+.pc-toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.pc-input-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pc-textarea {
+  width: 100%;
+  min-height: 58px;
+  max-height: 180px;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid var(--pc-border);
+  border-radius: 8px;
+  background: var(--pc-bg);
+  color: var(--pc-fg);
+  font-family: inherit;
+  font-size: 0.96em;
+  line-height: 1.45;
+}
+
+.pc-send-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pc-status {
+  font-size: 0.78em;
+  color: color-mix(in srgb, CanvasText 68%, Canvas);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pc-send-btns {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.pc-primary-btn {
+  border: 1px solid transparent;
+  background: AccentColor;
+  color: AccentColorText;
+  border-radius: 7px;
+  padding: 5px 14px;
+  font-size: 0.88em;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pc-primary-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pc-secondary-btn {
+  border: 1px solid var(--pc-border);
+  background: var(--pc-bg);
+  color: var(--pc-fg);
+  border-radius: 7px;
+  padding: 5px 10px;
+  font-size: 0.88em;
+  cursor: pointer;
+}

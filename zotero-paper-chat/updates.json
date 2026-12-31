@@ -1,0 +1,19 @@
+{
+  "addons": {
+    "paper-chat@local": {
+      "updates": [
+        {
+          "version": "1.0.0",
+          "update_link": "https://github.com/xmfbit/zotero-plugins/releases/download/paper-chat-v1.0.0/zotero-paper-chat.xpi",
+          "update_info_url": "https://github.com/xmfbit/zotero-plugins/releases/tag/paper-chat-v1.0.0",
+          "applications": {
+            "zotero": {
+              "strict_min_version": "7.0",
+              "strict_max_version": "11.*"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
