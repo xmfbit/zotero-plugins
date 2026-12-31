@@ -5,6 +5,7 @@
         {
           "version": "1.0.1",
           "update_link": "https://github.com/xmfbit/zotero-plugins/releases/download/paper-chat-v1.0.1/zotero-paper-chat.xpi",
+          "update_hash": "sha256:06bf8eea8f43ec5a5434c626726f28bdad736358656861e64272536a6742e76a",
           "update_info_url": "https://github.com/xmfbit/zotero-plugins/releases/tag/paper-chat-v1.0.1",
           "applications": {
             "zotero": {
