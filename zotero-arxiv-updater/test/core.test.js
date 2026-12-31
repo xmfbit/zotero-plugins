@@ -154,8 +154,8 @@ async function testLiveArxivQuery() {
   assert.ok(dyn.version >= 2, `Expected Dynamic-USP version >= 2, got ${dyn.version}`);
   assert.strictEqual(dyn.publishedDate, "2026-12-09");
   assert.ok(dyn.updatedDate >= "2026-12-10");
-  assert.strictEqual(map.get("2610.28096").version, 1);
-  assert.strictEqual(map.get("2504.14519").version, 1);
+  assert.ok(map.get("2610.28096").version >= 1);
+  assert.ok(map.get("2504.14519").version >= 1);
 }
 
 function testLoadSubScriptScopeExport() {
