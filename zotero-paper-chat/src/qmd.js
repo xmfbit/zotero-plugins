@@ -244,9 +244,44 @@
       activeKeys.add(key);
 
       const mdPath = PathUtils.join(targetDir, `${key}.md`);
-      const modStamp = String(item.dateModified || "");
+      // Child data can change without touching the regular item's dateModified.
+      // Snapshot the cheap cache metadata before the early skip; only read
+      // full-text cache contents when rebuilding the Markdown.
+      const notes = (await Zotero.Items.getAsync(item.getNotes(false)))
+        .filter((n) => n && !n.deleted);
+      const attachments = await Zotero.Items.getAsync(item.getAttachments(false));
+      const cacheEntries = [];
+      let retryNeeded = false;
+      for (const att of attachments) {
+        if (!att || att.deleted || !att.isPDFAttachment || !att.isPDFAttachment()) continue;
+        try {
+          // For linked PDFs, Zotero keeps the text cache in its own attachment
+          // storage directory, not alongside the linked file.
+          const ftPath = Zotero.Fulltext.getItemCacheFile(att).path;
+          if (!(await IOUtils.exists(ftPath))) {
+            cacheEntries.push({ key: att.key, path: ftPath, present: false });
+            continue;
+          }
+          const { size, lastModified } = await IOUtils.stat(ftPath);
+          cacheEntries.push({ key: att.key, path: ftPath, present: true, size, lastModified });
+          if (!Number.isFinite(size) || !Number.isFinite(lastModified)) retryNeeded = true;
+        }
+        catch {
+          // A transient lookup/stat failure must not mark this item current.
+          retryNeeded = true;
+        }
+      }
+
+      // Versioned signature invalidates the legacy parent-timestamp sync state
+      // once, so previously omitted text is recovered on the next sync.
+      const signature = JSON.stringify([
+        2,
+        String(item.dateModified || ""),
+        notes.map((n) => [n.key, String(n.dateModified || "")]),
+        cacheEntries,
+      ]);
       const mdExists = await IOUtils.exists(mdPath);
-      if (mdExists && syncState[key] === modStamp) {
+      if (!retryNeeded && mdExists && syncState[key] === signature) {
         skipped++;
         continue;
       }
@@ -255,29 +290,23 @@
         onProgress(`导出论文到 Markdown (${idx + 1}/${regularItems.length})...`);
       }
 
-      const notes = await Zotero.Items.getAsync(item.getNotes(false));
       const notesTexts = notes
-        .filter((n) => n && !n.deleted)
         .map((n) => stripHtmlToText(n.getNote()))
         .filter(Boolean);
 
       let fulltext = "";
-      const attachments = await Zotero.Items.getAsync(item.getAttachments(false));
-      for (const att of attachments) {
-        if (!att || att.deleted || !att.isPDFAttachment || !att.isPDFAttachment()) continue;
+      for (const cache of cacheEntries) {
+        if (!cache.present) continue;
         try {
-          const pdfPath = await att.getFilePathAsync();
-          if (!pdfPath) continue;
-          const ftPath = PathUtils.join(PathUtils.parent(pdfPath), ".zotero-ft-cache");
-          if (await IOUtils.exists(ftPath)) {
-            const ftContent = await IOUtils.readUTF8(ftPath);
-            if (ftContent && ftContent.trim()) {
-              fulltext = ftContent.trim();
-              break;
-            }
+          const ftContent = await IOUtils.readUTF8(cache.path);
+          if (ftContent && ftContent.trim()) {
+            fulltext = ftContent.trim();
+            break;
           }
         }
-        catch {}
+        catch {
+          retryNeeded = true;
+        }
       }
 
       const dateStr = String(item.getField("date") || "");
@@ -293,7 +322,7 @@
 
       const mdContent = PaperChatCore.buildQmdMirrorMarkdown(itemMeta, notesTexts, fulltext);
       await IOUtils.writeUTF8(mdPath, mdContent);
-      syncState[key] = modStamp;
+      syncState[key] = retryNeeded ? null : signature;
       written++;
     }
 
