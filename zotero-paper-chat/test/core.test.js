@@ -219,4 +219,9 @@ testPaperContextAndQmd();
 testLlmSseParsing();
 testModelCatalogAndHelpers();
 
-console.log("All zotero-paper-chat tests passed!");
+require("./qmd.test.js")()
+  .then(() => console.log("All zotero-paper-chat tests passed!"))
+  .catch((err) => {
+    console.error(err);
+    process.exitCode = 1;
+  });
